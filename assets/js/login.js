@@ -27,7 +27,7 @@
     // Validasi & simulasi navigasi sesuai role (tanpa autentikasi server)
     window.KoperasiApp.attachFormValidation(form, () => {
       const role = roleSelect ? roleSelect.value : 'admin';
-      const targetUrl = role === 'kasir' ? 'kasir/dashboard/index.php' : 'modules/dashboard/index.php';
+      const targetUrl = role === 'kasir' ? 'modules/kasir/dashboard/index.php' : 'modules/dashboard/index.php';
       const roleLabel = role === 'kasir' ? 'Kasir (Point of Sale)' : 'Admin (Back Office)';
 
       window.KoperasiApp.showToast(

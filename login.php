@@ -131,7 +131,7 @@
               </a>
             </div>
             <div class="col-sm-6">
-              <a href="kasir/dashboard/index.php" class="preview-role-card">
+              <a href="modules/kasir/dashboard/index.php" class="preview-role-card">
                 <span class="preview-role-card__icon"><i class="bi bi-shop"></i></span>
                 <div class="min-w-0">
                   <strong class="d-block small lh-sm">Panel Kasir</strong>

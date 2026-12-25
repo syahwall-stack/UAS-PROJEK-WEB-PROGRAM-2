@@ -89,8 +89,8 @@
           <p class="sidebar-section-label mt-2">Master Data</p>
           <a href="../master/index.php" class="sidebar-link"><i class="bi bi-grid"></i><span>Ringkasan Master Data</span></a>
           <a href="../master/manajemen_anggota/index.php" class="sidebar-link"><i class="bi bi-people"></i><span>Manajemen Anggota</span></a>
-          <a href="../master/manajemen_kategori/index.php" class="sidebar-link"><i class="bi bi-tags"></i><span>Manajemen Kategori</span></a>
-          <a href="../master/manajemen_produk/index.php" class="sidebar-link"><i class="bi bi-box-seam"></i><span>Manajemen Produk</span></a>
+          <a href="../master/manajement_kategori/index.php" class="sidebar-link"><i class="bi bi-tags"></i><span>Manajemen Kategori</span></a>
+          <a href="../master/manajement_produk/index.php" class="sidebar-link"><i class="bi bi-box-seam"></i><span>Manajemen Produk</span></a>
           <p class="sidebar-section-label mt-2">Operasional</p>
           <a href="../transaksi/index.php" class="sidebar-link"><i class="bi bi-receipt"></i><span>Riwayat Transaksi</span></a>
         </nav>
