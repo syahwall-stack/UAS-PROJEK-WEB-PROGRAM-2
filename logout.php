@@ -1,0 +1,16 @@
+<?php
+
+// Memulai session
+session_start();
+
+// Menghapus seluruh data session
+$_SESSION = [];
+
+// Menghapus session dari server
+session_destroy();
+
+// Mengarahkan kembali ke halaman login
+header('Location: login.php');
+exit;
+
+?>

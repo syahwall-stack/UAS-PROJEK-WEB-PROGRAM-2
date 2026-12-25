@@ -66,9 +66,9 @@
           </div>
         </div>
 
-        <a href="../../../login.php" class="btn btn-outline-sage btn-sm w-100 sidebar-logout-btn" title="Keluar">
+        <a href="../../../logout.php" class="btn btn-outline-sage btn-sm w-100 sidebar-logout-btn" title="Logout">
           <i class="bi bi-box-arrow-left"></i>
-          <span class="sidebar-text ms-2">Keluar</span>
+          <span class="sidebar-text ms-2">Logout</span>
         </a>
 
       </div>
@@ -114,9 +114,9 @@
           </a>
         </nav>
 
-        <a href="../../../login.php" class="btn btn-outline-sage btn-sm w-100">
+        <a href="../../../logout.php" class="btn btn-outline-sage btn-sm w-100">
           <i class="bi bi-box-arrow-left me-2"></i>
-          Keluar
+          Logout
         </a>
 
       </div>
@@ -205,9 +205,9 @@
               <li><hr class="dropdown-divider"></li>
 
               <li>
-                <a class="dropdown-item text-danger" href="../../../login.php">
+                <a class="dropdown-item text-danger" href="../../../logout.php">
                   <i class="bi bi-box-arrow-left me-2"></i>
-                  Keluar
+                  Logout
                 </a>
               </li>
 

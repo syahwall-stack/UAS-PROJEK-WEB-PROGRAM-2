@@ -48,6 +48,9 @@
           <a href="../master/manajemen-produk/index.php" class="sidebar-link sidebar-link--submenu">
             <i class="bi bi-box-seam"></i><span>Manajemen Produk</span>
           </a>
+          <a href="../master/manjement_user/index.php" class="sidebar-link sidebar-link--submenu">
+            <i class="bi bi-person-gear"></i><span>Manajemen User</span>
+          </a>
         </div>
 
         <p class="sidebar-section-label mt-2">Operasional</p>
@@ -64,8 +67,8 @@
             <small class="text-sage-muted">Admin Koperasi</small>
           </div>
         </div>
-        <a href="../../login.php" class="btn btn-outline-sage btn-sm w-100 sidebar-logout-btn" title="Keluar">
-          <i class="bi bi-box-arrow-left"></i><span class="sidebar-text ms-2">Keluar</span>
+        <a href="../../logout.php" class="btn btn-outline-sage btn-sm w-100 sidebar-logout-btn" title="Logout">
+          <i class="bi bi-box-arrow-left"></i><span class="sidebar-text ms-2">Logout</span>
         </a>
       </div>
     </aside>
@@ -95,7 +98,7 @@
           <a href="../transaksi/index.php" class="sidebar-link"><i class="bi bi-receipt"></i><span>Riwayat Transaksi</span></a>
         </nav>
         <div class="pt-3 border-top">
-          <a href="../../login.php" class="btn btn-outline-sage btn-sm w-100"><i class="bi bi-box-arrow-left me-2"></i>Keluar</a>
+          <a href="../../logout.php" class="btn btn-outline-sage btn-sm w-100"><i class="bi bi-box-arrow-left me-2"></i>Logout</a>
         </div>
       </div>
     </div>
@@ -155,7 +158,7 @@
               <li><a class="dropdown-item" href="../master/index.php"><i class="bi bi-database me-2"></i>Master Data</a></li>
               <li><a class="dropdown-item" href="../transaksi/riwayat.php"><i class="bi bi-receipt me-2"></i>Riwayat Transaksi</a></li>
               <li><hr class="dropdown-divider"></li>
-              <li><a class="dropdown-item text-danger" href="../../login.php"><i class="bi bi-box-arrow-left me-2"></i>Keluar</a></li>
+              <li><a class="dropdown-item text-danger" href="../../logout.php"><i class="bi bi-box-arrow-left me-2"></i>Logout</a></li>
             </ul>
           </div>
         </div>
