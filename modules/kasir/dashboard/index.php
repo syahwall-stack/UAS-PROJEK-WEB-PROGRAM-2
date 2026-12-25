@@ -24,199 +24,12 @@
 
   <div class="app-wrapper">
 
-    <!-- Desktop Sidebar (Kasir) -->
-    <aside class="app-sidebar" aria-label="Navigasi utama Kasir">
-
-      <a href="index.php" class="app-sidebar__brand">
-        <img src="../../../assets/images/logo-koperasi.svg" alt="Logo" class="app-sidebar__logo">
-
-        <div class="sidebar-text">
-          <div class="app-sidebar__title">Koperasi Mandiri</div>
-          <div class="app-sidebar__subtitle">Kasir &mdash; POS</div>
-        </div>
-      </a>
-
-      <nav class="app-sidebar__nav">
-        <p class="sidebar-section-label">Menu Kasir</p>
-
-        <a href="index.php" class="sidebar-link active" aria-current="page" title="Dashboard Kasir">
-          <i class="bi bi-shop"></i>
-          <span class="sidebar-text">Dashboard Kasir</span>
-        </a>
-
-        <a href="../transaksi/index.php" class="sidebar-link" title="Transaksi Penjualan">
-          <i class="bi bi-cart-plus"></i>
-          <span class="sidebar-text">Transaksi Penjualan</span>
-        </a>
-
-        <a href="../transaksi/riwayat.php" class="sidebar-link" title="Riwayat Transaksi">
-          <i class="bi bi-clock-history"></i>
-          <span class="sidebar-text">Riwayat Transaksi</span>
-        </a>
-      </nav>
-
-      <div class="app-sidebar__footer">
-
-        <div class="sidebar-user-card">
-          <span class="avatar-circle">SR</span>
-
-          <div class="sidebar-user-info min-w-0">
-            <strong class="d-block small text-truncate">Siti Rahmawati</strong>
-            <small class="text-sage-muted">Kasir &bull; Shift Pagi</small>
-          </div>
-        </div>
-
-        <a href="../../../logout.php" class="btn btn-outline-sage btn-sm w-100 sidebar-logout-btn" title="Logout">
-          <i class="bi bi-box-arrow-left"></i>
-          <span class="sidebar-text ms-2">Logout</span>
-        </a>
-
-      </div>
-    </aside>
-
-
-    <!-- Mobile Offcanvas -->
-    <div class="offcanvas offcanvas-start" tabindex="-1" id="mobileSidebar" aria-labelledby="mobileSidebarLabel">
-
-      <div class="offcanvas-header border-bottom">
-
-        <div class="d-flex align-items-center gap-2">
-          <img src="../../../assets/images/logo-koperasi.svg" alt="Logo" width="34" height="34">
-
-          <div>
-            <h5 class="offcanvas-title fs-6 fw-bold mb-0" id="mobileSidebarLabel">
-              Koperasi Mandiri
-            </h5>
-
-            <small class="text-sage fw-semibold">Kasir &mdash; POS</small>
-          </div>
-        </div>
-
-        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Tutup"></button>
-      </div>
-
-      <div class="offcanvas-body d-flex flex-column justify-content-between p-3">
-
-        <nav>
-          <a href="index.php" class="sidebar-link active">
-            <i class="bi bi-shop"></i>
-            <span>Dashboard Kasir</span>
-          </a>
-
-          <a href="../transaksi/index.php" class="sidebar-link">
-            <i class="bi bi-cart-plus"></i>
-            <span>Transaksi Penjualan</span>
-          </a>
-
-          <a href="../transaksi/riwayat.php" class="sidebar-link">
-            <i class="bi bi-clock-history"></i>
-            <span>Riwayat Transaksi</span>
-          </a>
-        </nav>
-
-        <a href="../../../logout.php" class="btn btn-outline-sage btn-sm w-100">
-          <i class="bi bi-box-arrow-left me-2"></i>
-          Logout
-        </a>
-
-      </div>
-    </div>
-
+    <?php include '../../../includes/kasir-sidebar.php'; ?>
 
     <!-- Main Content -->
     <div class="app-main">
 
-      <!-- Topbar -->
-      <header class="app-topbar d-flex align-items-center justify-content-between gap-2">
-
-        <div class="d-flex align-items-center gap-2">
-
-          <button
-            type="button"
-            class="btn btn-sage-soft btn-sm d-none d-lg-inline-flex align-items-center justify-content-center"
-            id="sidebarToggleBtn"
-            aria-label="Toggle sidebar"
-            aria-expanded="true"
-            style="width:36px;height:36px;"
-          >
-            <i class="bi bi-layout-sidebar-inset"></i>
-          </button>
-
-          <button
-            type="button"
-            class="btn btn-sage-soft btn-sm d-lg-none d-inline-flex align-items-center justify-content-center"
-            data-bs-toggle="offcanvas"
-            data-bs-target="#mobileSidebar"
-            style="width:36px;height:36px;"
-          >
-            <i class="bi bi-list fs-5"></i>
-          </button>
-
-          <nav aria-label="Breadcrumb" class="d-none d-sm-block ms-1">
-            <ol class="breadcrumb mb-0">
-              <li class="breadcrumb-item text-sage-muted">Kasir</li>
-              <li class="breadcrumb-item active" aria-current="page">Dashboard</li>
-            </ol>
-          </nav>
-
-        </div>
-
-
-        <div class="d-flex align-items-center gap-2">
-
-          <span class="badge badge-soft-success d-none d-md-inline-flex align-items-center gap-1 py-2 px-2">
-            <i class="bi bi-circle-fill" style="font-size:0.45rem;"></i>
-            Shift Pagi Aktif
-          </span>
-
-          <div class="dropdown">
-
-            <button
-              class="btn btn-light btn-sm border d-flex align-items-center gap-2 py-1 px-2"
-              type="button"
-              data-bs-toggle="dropdown"
-              aria-expanded="false"
-            >
-              <span class="avatar-circle avatar-circle--sm">SR</span>
-              <span class="d-none d-md-inline fw-semibold small">Siti Rahmawati</span>
-              <i class="bi bi-chevron-down small text-sage-muted"></i>
-            </button>
-
-            <ul class="dropdown-menu dropdown-menu-end">
-
-              <li>
-                <h6 class="dropdown-header">Kasir Shift Pagi</h6>
-              </li>
-
-              <li>
-                <a class="dropdown-item" href="../transaksi/index.php">
-                  <i class="bi bi-cart-plus me-2"></i>
-                  Transaksi Baru
-                </a>
-              </li>
-
-              <li>
-                <a class="dropdown-item" href="../transaksi/riwayat.php">
-                  <i class="bi bi-clock-history me-2"></i>
-                  Riwayat Saya
-                </a>
-              </li>
-
-              <li><hr class="dropdown-divider"></li>
-
-              <li>
-                <a class="dropdown-item text-danger" href="../../../logout.php">
-                  <i class="bi bi-box-arrow-left me-2"></i>
-                  Logout
-                </a>
-              </li>
-
-            </ul>
-          </div>
-
-        </div>
-      </header>
-
+    <?php include '../../../includes/kasir-header.php'; ?>
 
       <!-- Dashboard Content -->
       <main class="app-content">
@@ -387,11 +200,10 @@
       </main>
 
 
-      <!-- Footer -->
-      <footer class="app-footer d-flex flex-column flex-sm-row justify-content-between gap-2">
-        <span>Koperasi Sekolah Mandiri &mdash; SMA Negeri 1 Harapan</span>
-        <span>Panel Kasir Point of Sale (Frontend Preview)</span>
-      </footer>
+      <?php
+$footerRole = 'Kasir Point of Sale (Frontend Preview)';
+include '../../../includes/footer.php';
+?>
 
     </div>
   </div>

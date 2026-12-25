@@ -15,68 +15,8 @@
 </head>
 <body class="role-admin">
   <div class="app-wrapper">
-    <aside class="app-sidebar" aria-label="Navigasi utama Admin">
-      <a href="../../dashboard/index.php" class="app-sidebar__brand">
-        <img src="../../../assets/images/logo-koperasi.svg" alt="Logo" class="app-sidebar__logo">
-        <div class="sidebar-text">
-          <div class="app-sidebar__title">Koperasi Mandiri</div>
-          <div class="app-sidebar__subtitle">Admin Back Office</div>
-        </div>
-      </a>
-      <nav class="app-sidebar__nav">
-        <p class="sidebar-section-label">Utama</p>
-        <a href="../../dashboard/index.php" class="sidebar-link" title="Dashboard Admin">
-          <i class="bi bi-speedometer2"></i><span class="sidebar-text">Dashboard Admin</span>
-        </a>
-        <p class="sidebar-section-label mt-2">Master Data</p>
-        <a class="sidebar-link sidebar-dropdown-toggle" data-bs-toggle="collapse" href="#adminMasterMenu" role="button" aria-expanded="true" aria-controls="adminMasterMenu" title="Master Data">
-          <i class="bi bi-database"></i><span class="sidebar-text">Master Data</span>
-          <i class="bi bi-chevron-down ms-auto small sidebar-caret"></i>
-        </a>
-        <div class="collapse show sidebar-collapse-panel" id="adminMasterMenu">
-          <a href="../index.php" class="sidebar-link sidebar-link--submenu"><i class="bi bi-grid"></i><span>Ringkasan Master</span></a>
-          <a href="../manajement_anggota/index.php" class="sidebar-link sidebar-link--submenu"><i class="bi bi-people"></i><span>Manajemen Anggota</span></a>
-          <a href="../manajement_kategori/index.php" class="sidebar-link sidebar-link--submenu"><i class="bi bi-tags"></i><span>Manajemen Kategori</span></a>
-          <a href="index.php" class="sidebar-link sidebar-link--submenu active" aria-current="page"><i class="bi bi-box-seam"></i><span>Manajemen Produk</span></a>
-        </div>
-        <p class="sidebar-section-label mt-2">Operasional</p>
-        <a href="../../transaksi/index.php" class="sidebar-link" title="Riwayat Transaksi">
-          <i class="bi bi-receipt"></i><span class="sidebar-text">Riwayat Transaksi</span>
-        </a>
-      </nav>
-      <div class="app-sidebar__footer">
-        <div class="sidebar-user-card">
-          <span class="avatar-circle">BS</span>
-          <div class="sidebar-user-info min-w-0">
-            <strong class="d-block small text-truncate">Budi Santoso</strong>
-            <small class="text-sage-muted">Admin Koperasi</small>
-          </div>
-        </div>
-        <a href="../../../logout.php" class="btn btn-outline-sage btn-sm w-100 sidebar-logout-btn"><i class="bi bi-box-arrow-left"></i><span class="sidebar-text ms-2">Logout</span></a>
-      </div>
-    </aside>
-
-    <!-- Mobile Offcanvas -->
-    <div class="offcanvas offcanvas-start" tabindex="-1" id="mobileSidebar" aria-labelledby="mobileSidebarLabel">
-      <div class="offcanvas-header border-bottom">
-        <div class="d-flex align-items-center gap-2">
-          <img src="../../../assets/images/logo-koperasi.svg" alt="Logo" width="34" height="34">
-          <h5 class="offcanvas-title fs-6 fw-bold mb-0" id="mobileSidebarLabel">Koperasi Mandiri</h5>
-        </div>
-        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Tutup"></button>
-      </div>
-      <div class="offcanvas-body d-flex flex-column justify-content-between p-3">
-        <nav>
-          <a href="../../dashboard/index.php" class="sidebar-link"><i class="bi bi-speedometer2"></i><span>Dashboard Admin</span></a>
-          <a href="../index.php" class="sidebar-link"><i class="bi bi-grid"></i><span>Ringkasan Master Data</span></a>
-          <a href="../manajement_anggota/index.php" class="sidebar-link"><i class="bi bi-people"></i><span>Manajemen Anggota</span></a>
-          <a href="../manajement_kategori/index.php" class="sidebar-link"><i class="bi bi-tags"></i><span>Manajemen Kategori</span></a>
-          <a href="index.php" class="sidebar-link active"><i class="bi bi-box-seam"></i><span>Manajemen Produk</span></a>
-          <a href="../../transaksi/index.php" class="sidebar-link"><i class="bi bi-receipt"></i><span>Riwayat Transaksi</span></a>
-        </nav>
-        <a href="../../../logout.php" class="btn btn-outline-sage btn-sm w-100"><i class="bi bi-box-arrow-left me-2"></i>Logout</a>
-      </div>
-    </div>
+    
+  <?php include '../../../includes/sidebar.php'; ?>
 
     <div class="app-main">
       <header class="app-topbar d-flex align-items-center justify-content-between gap-2">
