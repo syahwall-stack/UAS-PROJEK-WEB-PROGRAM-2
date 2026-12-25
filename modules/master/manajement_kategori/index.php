@@ -35,7 +35,7 @@
         </a>
         <div class="collapse show sidebar-collapse-panel" id="adminMasterMenu">
           <a href="../index.php" class="sidebar-link sidebar-link--submenu"><i class="bi bi-grid"></i><span>Ringkasan Master</span></a>
-          <a href="../manajemen_anggota/index.php" class="sidebar-link sidebar-link--submenu"><i class="bi bi-people"></i><span>Manajemen Anggota</span></a>
+          <a href="../manajement_anggota/index.php" class="sidebar-link sidebar-link--submenu"><i class="bi bi-people"></i><span>Manajemen Anggota</span></a>
           <a href="index.php" class="sidebar-link sidebar-link--submenu active" aria-current="page"><i class="bi bi-tags"></i><span>Manajemen Kategori</span></a>
           <a href="../manajement_produk/index.php" class="sidebar-link sidebar-link--submenu"><i class="bi bi-box-seam"></i><span>Manajemen Produk</span></a>
         </div>
@@ -69,7 +69,7 @@
         <nav>
           <a href="../../dashboard/index.php" class="sidebar-link"><i class="bi bi-speedometer2"></i><span>Dashboard Admin</span></a>
           <a href="../index.php" class="sidebar-link"><i class="bi bi-grid"></i><span>Ringkasan Master Data</span></a>
-          <a href="../manajemen_anggota/index.php" class="sidebar-link"><i class="bi bi-people"></i><span>Manajemen Anggota</span></a>
+          <a href="../manajement_anggota/index.php" class="sidebar-link"><i class="bi bi-people"></i><span>Manajemen Anggota</span></a>
           <a href="index.php" class="sidebar-link active"><i class="bi bi-tags"></i><span>Manajemen Kategori</span></a>
           <a href="../manajement_produk/index.php" class="sidebar-link"><i class="bi bi-box-seam"></i><span>Manajemen Produk</span></a>
           <a href="../../transaksi/index.php" class="sidebar-link"><i class="bi bi-receipt"></i><span>Riwayat Transaksi</span></a>
