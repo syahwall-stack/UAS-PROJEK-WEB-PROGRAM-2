@@ -1,4 +1,4 @@
-CREATE DATABASE db_koperasi;
+CREATE DATABASE IF NOT EXISTS db_koperasi;
 
 USE db_koperasi;
 
