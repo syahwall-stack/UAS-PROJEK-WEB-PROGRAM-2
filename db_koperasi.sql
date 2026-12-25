@@ -1,4 +1,5 @@
 CREATE DATABASE db_koperasi;
+
 USE db_koperasi;
 
 CREATE TABLE users (
