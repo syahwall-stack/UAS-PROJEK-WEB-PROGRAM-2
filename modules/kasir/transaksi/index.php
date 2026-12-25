@@ -3,113 +3,100 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Riwayat seluruh transaksi penjualan Koperasi Sekolah Mandiri.">
-  <title>Riwayat Transaksi — Koperasi Sekolah Mandiri</title>
+  <meta name="description" content="Halaman Transaksi Penjualan Point of Sale (POS) Koperasi Sekolah Mandiri.">
+  <title>Transaksi Penjualan — Koperasi Sekolah Mandiri</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-  <link href="../../assets/css/css.css" rel="stylesheet">
+  <link href="../../../assets/css/css.css" rel="stylesheet">
 </head>
 
-<body class="role-admin">
+<body class="role-kasir">
 <div class="app-wrapper">
 
   <!-- SIDEBAR -->
-  <aside class="app-sidebar" aria-label="Navigasi utama Admin">
+  <aside class="app-sidebar" aria-label="Navigasi utama Kasir">
     <a href="../dashboard/index.php" class="app-sidebar__brand">
-      <img src="../../assets/images/logo-koperasi.svg" alt="Logo" class="app-sidebar__logo">
+      <img src="../../../assets/images/logo-koperasi.svg" alt="Logo Koperasi" class="app-sidebar__logo">
+
       <div class="sidebar-text">
         <div class="app-sidebar__title">Koperasi Mandiri</div>
-        <div class="app-sidebar__subtitle">Admin Back Office</div>
+        <div class="app-sidebar__subtitle">Kasir — POS</div>
       </div>
     </a>
 
     <nav class="app-sidebar__nav">
-      <p class="sidebar-section-label">Utama</p>
+      <p class="sidebar-section-label">Menu Kasir</p>
 
-      <a href="../dashboard/index.php" class="sidebar-link">
-        <i class="bi bi-speedometer2"></i>
-        <span class="sidebar-text">Dashboard Admin</span>
+      <a href="../dashboard/index.php" class="sidebar-link" title="Dashboard Kasir">
+        <i class="bi bi-shop"></i>
+        <span>Dashboard Kasir</span>
       </a>
 
-      <p class="sidebar-section-label mt-2">Master Data</p>
-
-      <a class="sidebar-link sidebar-dropdown-toggle" data-bs-toggle="collapse"
-         href="#adminMasterMenu" role="button" aria-expanded="true">
-        <i class="bi bi-database"></i>
-        <span class="sidebar-text">Master Data</span>
-        <i class="bi bi-chevron-down ms-auto small sidebar-caret"></i>
+      <a href="index.php" class="sidebar-link active" aria-current="page" title="Transaksi Penjualan">
+        <i class="bi bi-cart-plus"></i>
+        <span>Transaksi Penjualan</span>
       </a>
 
-      <div class="collapse show sidebar-collapse-panel" id="adminMasterMenu">
-        <a href="../master/index.php" class="sidebar-link sidebar-link--submenu">
-          <i class="bi bi-grid"></i><span>Ringkasan Master</span>
-        </a>
-        <a href="../master/manajement_anggota/index.php" class="sidebar-link sidebar-link--submenu">
-          <i class="bi bi-people"></i><span>Manajemen Anggota</span>
-        </a>
-        <a href="../master/manajement_kategori/index.php" class="sidebar-link sidebar-link--submenu">
-          <i class="bi bi-tags"></i><span>Manajemen Kategori</span>
-        </a>
-        <a href="../master/manajement_produk/index.php" class="sidebar-link sidebar-link--submenu">
-          <i class="bi bi-box-seam"></i><span>Manajemen Produk</span>
-        </a>
-      </div>
-
-      <p class="sidebar-section-label mt-2">Operasional</p>
-
-      <a href="index.php" class="sidebar-link active" aria-current="page">
-        <i class="bi bi-receipt"></i>
-        <span class="sidebar-text">Riwayat Transaksi</span>
+      <a href="riwayat.php" class="sidebar-link" title="Riwayat Transaksi">
+        <i class="bi bi-clock-history"></i>
+        <span>Riwayat Transaksi</span>
       </a>
     </nav>
 
     <div class="app-sidebar__footer">
       <div class="sidebar-user-card">
-        <span class="avatar-circle">BS</span>
+        <span class="avatar-circle">SR</span>
+
         <div class="sidebar-user-info min-w-0">
-          <strong class="d-block small text-truncate">Budi Santoso</strong>
-          <small class="text-sage-muted">Admin Koperasi</small>
+          <strong class="d-block small text-truncate">Siti Rahmawati</strong>
+          <small class="text-sage-muted">Kasir • Shift Pagi</small>
         </div>
       </div>
 
-      <a href="../../login.php" class="btn btn-outline-sage btn-sm w-100 sidebar-logout-btn">
-        <i class="bi bi-box-arrow-left"></i>
-        <span class="sidebar-text ms-2">Keluar</span>
+      <a href="../../../login.php" class="btn btn-outline-sage btn-sm w-100 sidebar-logout-btn">
+        <i class="bi bi-box-arrow-left me-2"></i>
+        <span>Keluar</span>
       </a>
     </div>
   </aside>
 
   <!-- MOBILE SIDEBAR -->
-  <div class="offcanvas offcanvas-start" tabindex="-1" id="mobileSidebar">
+  <div class="offcanvas offcanvas-start" tabindex="-1" id="mobileSidebar" aria-labelledby="mobileSidebarLabel">
     <div class="offcanvas-header border-bottom">
       <div class="d-flex align-items-center gap-2">
-        <img src="../../assets/images/logo-koperasi.svg" alt="Logo" width="34" height="34">
-        <div>
-          <h5 class="offcanvas-title fs-6 fw-bold mb-0">Koperasi Mandiri</h5>
-          <small class="text-sage fw-semibold">Admin Back Office</small>
-        </div>
+        <img src="../../../assets/images/logo-koperasi.svg" alt="Logo" width="34" height="34">
+        <h5 class="offcanvas-title fs-6 fw-bold mb-0" id="mobileSidebarLabel">
+          Koperasi Mandiri
+        </h5>
       </div>
-      <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Tutup"></button>
     </div>
 
     <div class="offcanvas-body d-flex flex-column justify-content-between p-3">
       <nav>
         <a href="../dashboard/index.php" class="sidebar-link">
-          <i class="bi bi-speedometer2"></i><span>Dashboard Admin</span>
+          <i class="bi bi-shop"></i>
+          <span>Dashboard Kasir</span>
         </a>
-        <a href="../master/index.php" class="sidebar-link">
-          <i class="bi bi-database"></i><span>Master Data</span>
-        </a>
+
         <a href="index.php" class="sidebar-link active">
-          <i class="bi bi-receipt"></i><span>Riwayat Transaksi</span>
+          <i class="bi bi-cart-plus"></i>
+          <span>Transaksi Penjualan</span>
+        </a>
+
+        <a href="riwayat.php" class="sidebar-link">
+          <i class="bi bi-clock-history"></i>
+          <span>Riwayat Transaksi</span>
         </a>
       </nav>
 
-      <a href="../../login.php" class="btn btn-outline-sage btn-sm w-100">
+      <a href="../../../login.php" class="btn btn-outline-sage btn-sm w-100 mt-3">
         <i class="bi bi-box-arrow-left me-2"></i>Keluar
       </a>
     </div>
@@ -121,18 +108,16 @@
     <!-- TOPBAR -->
     <header class="app-topbar d-flex align-items-center justify-content-between gap-2">
       <div class="d-flex align-items-center gap-2">
-        <button type="button"
-          class="btn btn-sage-soft btn-sm d-none d-lg-inline-flex align-items-center justify-content-center"
-          id="sidebarToggleBtn" aria-label="Toggle sidebar"
-          style="width:36px;height:36px;">
-          <i class="bi bi-layout-sidebar-inset"></i>
+
+        <button type="button" class="btn btn-action-icon d-none d-lg-inline-flex"
+                id="sidebarToggleBtn" aria-label="Toggle sidebar">
+          <i class="bi bi-list"></i>
         </button>
 
-        <button type="button"
-          class="btn btn-sage-soft btn-sm d-lg-none d-inline-flex align-items-center justify-content-center"
-          data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar"
-          style="width:36px;height:36px;">
-          <i class="bi bi-list fs-5"></i>
+        <button type="button" class="btn btn-action-icon d-lg-none"
+                data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar"
+                aria-label="Buka menu">
+          <i class="bi bi-list"></i>
         </button>
 
         <nav aria-label="Breadcrumb" class="d-none d-sm-block ms-1">
@@ -140,34 +125,40 @@
             <li class="breadcrumb-item">
               <a href="../dashboard/index.php">Dashboard</a>
             </li>
-            <li class="breadcrumb-item active">Riwayat Transaksi</li>
+            <li class="breadcrumb-item active" aria-current="page">
+              Transaksi Penjualan
+            </li>
           </ol>
         </nav>
       </div>
 
       <div class="d-flex align-items-center gap-2">
-        <span class="badge badge-sage d-none d-md-inline-flex align-items-center gap-1 py-2 px-2">
-          <i class="bi bi-calendar3"></i>25 Des 2026
+        <span class="badge badge-sage py-2 px-2">
+          Draft: <strong id="posDraftCode">TRX-20261225-005</strong>
         </span>
 
         <div class="dropdown">
-          <button class="btn btn-light btn-sm border d-flex align-items-center gap-2 py-1 px-2"
-            type="button" data-bs-toggle="dropdown">
-            <span class="avatar-circle avatar-circle--sm">BS</span>
-            <span class="d-none d-md-inline fw-semibold small">Budi Santoso</span>
-            <i class="bi bi-chevron-down small text-sage-muted"></i>
+          <button class="btn btn-light border btn-sm d-flex align-items-center gap-2 py-1 px-2"
+                  type="button" data-bs-toggle="dropdown">
+            <span class="avatar-circle avatar-circle--sm">SR</span>
+            <span class="d-none d-md-inline fw-semibold small">Siti Rahmawati</span>
+            <i class="bi bi-chevron-down small"></i>
           </button>
 
           <ul class="dropdown-menu dropdown-menu-end">
-            <li><h6 class="dropdown-header">Admin Koperasi</h6></li>
             <li>
               <a class="dropdown-item" href="../dashboard/index.php">
-                <i class="bi bi-speedometer2 me-2"></i>Dashboard
+                <i class="bi bi-shop me-2"></i>Dashboard Kasir
+              </a>
+            </li>
+            <li>
+              <a class="dropdown-item" href="riwayat.php">
+                <i class="bi bi-clock-history me-2"></i>Riwayat Transaksi
               </a>
             </li>
             <li><hr class="dropdown-divider"></li>
             <li>
-              <a class="dropdown-item text-danger" href="../../login.php">
+              <a class="dropdown-item text-danger" href="../../../login.php">
                 <i class="bi bi-box-arrow-left me-2"></i>Keluar
               </a>
             </li>
@@ -176,266 +167,279 @@
       </div>
     </header>
 
+    <!-- CONTENT -->
     <main class="app-content">
 
-      <!-- PAGE TITLE -->
-      <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
-        <div>
-          <h1 class="h3 fw-bold mb-1">Riwayat Transaksi</h1>
-          <p class="text-sage-muted small mb-0">
-            Pantau dan kelola seluruh transaksi penjualan koperasi dari semua kasir.
-          </p>
-        </div>
-        <a href="../dashboard/index.php" class="btn btn-outline-sage btn-sm px-3 py-2">
-          <i class="bi bi-arrow-left me-1"></i>Kembali ke Dashboard
-        </a>
-      </div>
+      <div class="row g-3 align-items-start">
 
-      <!-- SUMMARY -->
-      <section class="row g-3 mb-4" aria-label="Ringkasan transaksi">
-        <div class="col-md-4">
-          <article class="card sage-card h-100">
-            <div class="card-body">
-              <div class="d-flex justify-content-between align-items-start">
-                <div>
-                  <p class="text-sage-muted small mb-1">Total Transaksi</p>
-                  <h3 class="h4 fw-bold mb-1" id="totalTransaksi">128</h3>
-                  <small class="text-sage-muted">Seluruh transaksi tercatat</small>
-                </div>
-                <span class="module-icon"><i class="bi bi-receipt"></i></span>
-              </div>
-            </div>
-          </article>
-        </div>
+        <!-- KATALOG PRODUK -->
+        <section class="col-lg-7 col-xl-8" aria-labelledby="catalogHeading">
 
-        <div class="col-md-4">
-          <article class="card sage-card h-100">
-            <div class="card-body">
-              <div class="d-flex justify-content-between align-items-start">
-                <div>
-                  <p class="text-sage-muted small mb-1">Selesai Hari Ini</p>
-                  <h3 class="h4 fw-bold mb-1" id="transaksiSelesai">24</h3>
-                  <small class="text-sage-muted">Transaksi berhasil</small>
-                </div>
-                <span class="module-icon"><i class="bi bi-check-circle"></i></span>
-              </div>
-            </div>
-          </article>
-        </div>
-
-        <div class="col-md-4">
-          <article class="card sage-card h-100">
-            <div class="card-body">
-              <div class="d-flex justify-content-between align-items-start">
-                <div>
-                  <p class="text-sage-muted small mb-1">Penjualan Hari Ini</p>
-                  <h3 class="h4 fw-bold mb-1" id="penjualanHariIni">Rp 1.250.000</h3>
-                  <small class="text-sage-muted">Total transaksi selesai</small>
-                </div>
-                <span class="module-icon"><i class="bi bi-wallet2"></i></span>
-              </div>
-            </div>
-          </article>
-        </div>
-      </section>
-
-      <!-- TRANSACTION TABLE -->
-      <section class="card sage-card">
-        <div class="card-header">
-          <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-2 mb-3">
+          <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
             <div>
-              <h2 class="h6 fw-bold mb-1">Daftar Transaksi Penjualan</h2>
-              <small class="text-sage-muted">Data transaksi seluruh kasir koperasi.</small>
+              <h4 id="catalogHeading" class="fw-bold mb-1">Katalog Produk</h4>
+              <p class="text-secondary small mb-0">
+                Klik tombol tambah untuk memasukkan barang ke keranjang belanja.
+              </p>
             </div>
-            <button type="button" class="btn btn-outline-sage btn-sm" id="btnExportTransaksi">
-              <i class="bi bi-download me-1"></i>Export Data
-            </button>
+
+            <a href="riwayat.php" class="btn btn-outline-sage btn-sm">
+              <i class="bi bi-clock-history me-1"></i>Riwayat Hari Ini
+            </a>
           </div>
 
-          <div class="row g-2 align-items-center">
-            <div class="col-lg-3">
-              <div class="input-group input-group-sm">
-                <span class="input-group-text"><i class="bi bi-search"></i></span>
-                <input type="search" class="form-control" id="adminSearchRiwayat"
-                  placeholder="Cari nomor transaksi atau pembeli...">
+          <div class="card sage-card mb-3">
+            <div class="card-body py-3">
+
+              <div class="input-group mb-3">
+                <span class="input-group-text">
+                  <i class="bi bi-search"></i>
+                </span>
+                <input type="search" class="form-control" id="posSearchInput"
+                       placeholder="Cari nama produk, kode SKU, atau kategori..."
+                       aria-label="Cari produk">
               </div>
-            </div>
 
-            <div class="col-6 col-lg-2">
-              <input type="date" class="form-control form-control-sm"
-                id="adminFilterTanggal" aria-label="Filter tanggal">
-            </div>
+              <div class="d-flex flex-wrap gap-2" id="posCategoryPills"
+                   role="group" aria-label="Filter kategori produk"></div>
 
-            <div class="col-6 col-lg-2">
-              <select class="form-select form-select-sm" id="adminFilterKasir">
-                <option value="">Semua Kasir</option>
-                <option value="Siti Rahmawati">Siti Rahmawati</option>
-                <option value="Andi Pratama">Andi Pratama</option>
-                <option value="Dewi Lestari">Dewi Lestari</option>
-              </select>
             </div>
+          </div>
 
-            <div class="col-6 col-lg-2">
-              <select class="form-select form-select-sm" id="adminFilterMetode">
-                <option value="">Semua Metode</option>
-                <option value="Tunai">Tunai</option>
-                <option value="Non-tunai">Non-tunai</option>
-              </select>
-            </div>
+          <div class="row g-3" id="posProductGrid"></div>
 
-            <div class="col-6 col-lg-2">
-              <select class="form-select form-select-sm" id="adminFilterStatus">
-                <option value="">Semua Status</option>
-                <option value="Selesai">Selesai</option>
-                <option value="Dibatalkan">Dibatalkan</option>
-              </select>
-            </div>
+        </section>
 
-            <div class="col-12 col-lg-1">
-              <button type="button" class="btn btn-outline-sage btn-sm w-100" id="resetFilterBtn">
-                <i class="bi bi-arrow-counterclockwise"></i>
-                <span class="d-lg-none ms-1">Reset Filter</span>
+        <!-- KERANJANG DAN PEMBAYARAN -->
+        <section class="col-lg-5 col-xl-4" aria-labelledby="cartHeading">
+
+          <div class="card sage-card pos-cart-sticky">
+
+            <div class="card-header d-flex justify-content-between align-items-center">
+              <div class="d-flex align-items-center gap-2">
+                <h2 id="cartHeading" class="h6 fw-bold mb-0">
+                  <i class="bi bi-cart3 me-1 text-sage"></i>Keranjang
+                </h2>
+                <span class="badge badge-sage" id="posCartCountBadge">8 item</span>
+              </div>
+
+              <button type="button" class="btn btn-sm btn-outline-danger py-1 px-2" id="btnClearCart">
+                <i class="bi bi-trash me-1"></i>Kosongkan
               </button>
             </div>
+
+            <div class="card-body">
+              <form id="posCheckoutForm">
+
+                <!-- PEMBELI -->
+                <div class="mb-3">
+                  <label for="posPembeli" class="form-label">Pembeli / Anggota</label>
+                  <select class="form-select form-select-sm" id="posPembeli"></select>
+
+                  <div class="form-check mt-2">
+                    <input class="form-check-input" type="checkbox" id="posMemberDiscount">
+                    <label class="form-check-label small text-secondary" for="posMemberDiscount">
+                      Terapkan diskon anggota koperasi (5%)
+                    </label>
+                  </div>
+                </div>
+
+                <!-- DETAIL KERANJANG -->
+                <div class="table-responsive border rounded mb-3" style="max-height:260px;">
+                  <table class="table table-sage table-sm mb-0">
+                    <thead>
+                      <tr>
+                        <th>Produk</th>
+                        <th class="text-center">Qty</th>
+                        <th class="text-end">Subtotal</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody id="posCartBody"></tbody>
+                  </table>
+                </div>
+
+                <!-- RINGKASAN PEMBAYARAN -->
+                <div class="pos-summary-box mb-3">
+                  <div class="d-flex justify-content-between small mb-1">
+                    <span class="text-secondary">Subtotal</span>
+                    <span class="fw-semibold" id="posSubtotal">Rp 38.500</span>
+                  </div>
+
+                  <div class="d-flex justify-content-between small mb-1">
+                    <span class="text-secondary">Diskon Anggota</span>
+                    <span class="text-success fw-semibold" id="posDiskon">Rp 0</span>
+                  </div>
+
+                  <div class="d-flex justify-content-between align-items-center pos-total-row">
+                    <span class="fw-bold">Total Pembayaran</span>
+                    <span class="fw-bold fs-5 text-sage" id="posTotal">Rp 38.500</span>
+                  </div>
+                </div>
+
+                <!-- METODE PEMBAYARAN -->
+                <div class="mb-3">
+                  <label for="posMetode" class="form-label">Metode Pembayaran</label>
+                  <select class="form-select form-select-sm" id="posMetode">
+                    <option value="tunai" selected>Tunai</option>
+                    <option value="non-tunai">Non-tunai</option>
+                  </select>
+                </div>
+
+                <!-- PEMBAYARAN TUNAI -->
+                <div id="posCashSection">
+
+                  <div class="mb-2">
+                    <label for="posUangDibayar" class="form-label">Uang Dibayar (Rp)</label>
+                    <input type="number" class="form-control fw-bold"
+                           id="posUangDibayar" value="50000" min="0" step="500">
+                  </div>
+
+                  <div class="d-flex flex-wrap gap-1 mb-3">
+                    <button type="button" class="btn btn-sm btn-sage-soft flex-fill" data-quick-cash="exact">
+                      Uang Pas
+                    </button>
+                    <button type="button" class="btn btn-sm btn-light border flex-fill" data-quick-cash="20000">
+                      20rb
+                    </button>
+                    <button type="button" class="btn btn-sm btn-light border flex-fill" data-quick-cash="50000">
+                      50rb
+                    </button>
+                    <button type="button" class="btn btn-sm btn-light border flex-fill" data-quick-cash="100000">
+                      100rb
+                    </button>
+                  </div>
+
+                  <div class="d-flex justify-content-between align-items-center p-2 px-3 rounded bg-sage-subtle mb-3">
+                    <div>
+                      <span class="small fw-semibold d-block">Kembalian</span>
+                      <small class="text-secondary" id="posChangeHint" style="font-size:0.74rem;">
+                        Kembalian dihitung otomatis.
+                      </small>
+                    </div>
+                    <span class="fw-bold text-sage fs-5" id="posKembalian">Rp 11.500</span>
+                  </div>
+
+                </div>
+
+                <!-- PEMBAYARAN NON-TUNAI -->
+                <div id="posNonCashSection" class="d-none mb-3">
+
+                  <label for="posProofInput" class="form-label">
+                    Upload Bukti Transfer <span class="text-danger">*</span>
+                  </label>
+
+                  <div class="pos-upload-box" id="posUploadBox">
+
+                    <div id="posUploadPlaceholder" class="text-center">
+                      <i class="bi bi-cloud-arrow-up fs-3 text-sage d-block mb-1"></i>
+
+                      <p class="small fw-semibold mb-1">Unggah gambar bukti transfer</p>
+                      <p class="text-secondary mb-2" style="font-size:0.75rem;">
+                        Format: JPG, JPEG, atau PNG (maks. 5 MB)
+                      </p>
+
+                      <input type="file" class="form-control form-control-sm"
+                             id="posProofInput"
+                             accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                             aria-describedby="posProofHelp posProofFeedback">
+
+                      <div id="posProofHelp" class="form-text text-start mt-2 mb-0" style="font-size:0.73rem;">
+                        Wajib diunggah sebelum transaksi non-tunai dapat diselesaikan.
+                      </div>
+                    </div>
+
+                    <div id="posUploadPreview" class="pos-upload-preview d-none">
+                      <img id="posProofImage" src="" alt="Preview bukti pembayaran"
+                           class="pos-upload-preview__img mb-2">
+
+                      <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                        <span id="posProofFileName" class="small fw-semibold text-truncate" title="">-</span>
+                        <span id="posProofFileSize" class="badge badge-sage flex-shrink-0">-</span>
+                      </div>
+
+                      <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-sm btn-sage-soft flex-fill" id="btnReplaceProof">
+                          <i class="bi bi-arrow-repeat me-1"></i>Ganti Gambar
+                        </button>
+
+                        <button type="button" class="btn btn-sm btn-outline-danger flex-fill" id="btnRemoveProof">
+                          <i class="bi bi-trash me-1"></i>Hapus
+                        </button>
+                      </div>
+                    </div>
+
+                  </div>
+
+                  <div id="posProofFeedback" class="invalid-feedback d-none small mt-1">
+                    Bukti transfer (JPG, JPEG, atau PNG) wajib diunggah sebelum memproses transaksi non-tunai.
+                  </div>
+
+                </div>
+
+                <button type="submit" class="btn btn-sage w-100 py-2">
+                  <i class="bi bi-check2-circle me-2"></i>Proses Transaksi
+                </button>
+
+              </form>
+            </div>
           </div>
-        </div>
 
-        <div class="table-responsive">
-          <table class="table table-sage">
-            <thead>
-              <tr>
-                <th>No. Transaksi</th>
-                <th>Tanggal &amp; Waktu</th>
-                <th>Pembeli</th>
-                <th>Kasir</th>
-                <th>Metode Pembayaran</th>
-                <th>Bukti Pembayaran</th>
-                <th>Total</th>
-                <th>Status</th>
-                <th class="text-end">Aksi</th>
-              </tr>
-            </thead>
-            <tbody id="adminRiwayatBody"></tbody>
-          </table>
-        </div>
+        </section>
+      </div>
 
-        <div class="card-footer bg-transparent border-top d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 py-3">
-          <small class="text-sage-muted" id="paginationInfo">Menampilkan data...</small>
-          <nav aria-label="Pagination riwayat transaksi">
-            <ul class="pagination pagination-sm mb-0" id="paginationList"></ul>
-          </nav>
-        </div>
-      </section>
-
-      <div class="preview-banner mt-3">
-        <i class="bi bi-info-circle-fill text-sage me-1"></i>
+      <!-- INFORMASI PREVIEW -->
+      <div class="alert alert-info mt-3 mb-0 small">
+        <i class="bi bi-info-circle-fill me-1"></i>
         <strong>Mode Preview Frontend:</strong>
-        Data transaksi dan fitur pengelolaan masih menggunakan simulasi browser.
-        Pada sistem produksi, seluruh transaksi akan diambil dari database dan
-        perubahan status hanya dapat dilakukan oleh Admin.
+        Seluruh perhitungan keranjang dan kembalian berjalan di browser.
+        Proses transaksi menampilkan pratinjau struk tanpa menyimpan ke database.
       </div>
 
     </main>
 
+    <!-- FOOTER -->
     <footer class="app-footer d-flex flex-column flex-sm-row justify-content-between gap-2">
-      <span>Koperasi Sekolah Mandiri &mdash; SMA Negeri 1 Harapan</span>
-      <span>Panel Admin Back Office (Frontend Preview)</span>
+      <span>Koperasi Sekolah Mandiri — SMA Negeri 1 Harapan</span>
+      <span>Panel Kasir Point of Sale (Frontend Preview)</span>
     </footer>
+
   </div>
 </div>
 
-<!-- MODAL BUKTI PEMBAYARAN -->
-<div class="modal fade" id="paymentProofModal" tabindex="-1">
-  <div class="modal-dialog modal-dialog-centered modal-lg">
+<!-- MODAL STRUK HASIL TRANSAKSI -->
+<div class="modal fade" id="posReceiptModal" tabindex="-1" aria-labelledby="posReceiptModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
-      <div class="modal-header">
-        <div>
-          <h5 class="modal-title fw-bold">
-            <i class="bi bi-image me-2 text-sage"></i>Bukti Pembayaran
-          </h5>
-          <small class="text-sage-muted" id="paymentProofModalSubtitle">-</small>
-        </div>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body" id="paymentProofModalBody"></div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-outline-sage btn-sm" data-bs-dismiss="modal">Tutup</button>
-      </div>
-    </div>
-  </div>
-</div>
 
-<!-- MODAL DETAIL TRANSAKSI -->
-<div class="modal fade" id="transactionDetailModal" tabindex="-1">
-  <div class="modal-dialog modal-dialog-centered modal-lg">
-    <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title fw-bold">
-          <i class="bi bi-receipt me-2 text-sage"></i>Detail Transaksi
+        <h5 class="modal-title fw-bold" id="posReceiptModalLabel">
+          <i class="bi bi-receipt-cutoff me-2 text-sage"></i>Struk Penjualan
         </h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
       </div>
-      <div class="modal-body" id="transactionDetailModalBody"></div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-outline-sage btn-sm" data-bs-dismiss="modal">Tutup</button>
+
+      <div class="modal-body" id="posReceiptModalBody"></div>
+
+      <div class="modal-footer no-print">
+        <button type="button" class="btn btn-outline-sage btn-sm" id="btnPrintPosReceipt">
+          <i class="bi bi-printer me-1"></i>Cetak
+        </button>
+
+        <button type="button" class="btn btn-sage btn-sm" id="btnNewTransactionAfterReceipt">
+          <i class="bi bi-plus-circle me-1"></i>Transaksi Baru
+        </button>
       </div>
+
     </div>
   </div>
 </div>
 
-<!-- MODAL EDIT STATUS -->
-<div class="modal fade" id="editStatusModal" tabindex="-1">
-  <div class="modal-dialog modal-dialog-centered modal-sm">
-    <div class="modal-content">
-      <form id="editStatusForm">
-        <div class="modal-header">
-          <h5 class="modal-title fw-bold">Edit Status Transaksi</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-        </div>
-        <div class="modal-body">
-          <p class="small text-sage-muted mb-2">
-            Transaksi: <strong id="editTrxKodeLabel">-</strong>
-          </p>
-          <label for="editTrxStatus" class="form-label">Status Transaksi</label>
-          <select class="form-select form-select-sm" id="editTrxStatus" required>
-            <option value="Selesai">Selesai</option>
-            <option value="Dibatalkan">Dibatalkan</option>
-          </select>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-outline-sage btn-sm" data-bs-dismiss="modal">Batal</button>
-          <button type="submit" class="btn btn-sage btn-sm">Simpan</button>
-        </div>
-      </form>
-    </div>
-  </div>
-</div>
-
-<!-- MODAL HAPUS -->
-<div class="modal fade" id="deleteModal" tabindex="-1">
-  <div class="modal-dialog modal-dialog-centered modal-sm">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title fw-bold text-danger">
-          <i class="bi bi-exclamation-triangle me-2"></i>Hapus Transaksi
-        </h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body small">
-        Hapus <strong id="deleteItemName">transaksi ini</strong> dari tampilan preview?
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Batal</button>
-        <button type="button" class="btn btn-danger btn-sm" id="confirmDeleteBtn">Hapus</button>
-      </div>
-    </div>
-  </div>
-</div>
-
+<!-- JAVASCRIPT -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="../../assets/js/data.js"></script>
-<script src="../../assets/js/app.js"></script>
-<script src="../../assets/js/admin-riwayat.js"></script>
+<script src="../../../assets/js/data.js"></script>
+<script src="../../../assets/js/app.js"></script>
+<script src="../../../assets/js/kasir-pos.js"></script>
 
 </body>
 </html>
