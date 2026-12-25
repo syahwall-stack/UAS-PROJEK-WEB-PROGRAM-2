@@ -1,3 +1,6 @@
+CREATE DATABASE db_koperasi;
+USE db_koperasi;
+
 CREATE TABLE users (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     nama_lengkap VARCHAR(120) NOT NULL,
