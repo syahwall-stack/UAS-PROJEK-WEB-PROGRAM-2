@@ -24,65 +24,11 @@
   <div class="app-main">
 
     <!-- Topbar -->
-    <header class="app-topbar d-flex align-items-center justify-content-between gap-2">
-      <div class="d-flex align-items-center gap-2 min-w-0">
-        <button type="button"
-                class="btn btn-sage-soft btn-sm d-none d-lg-inline-flex align-items-center justify-content-center"
-                id="sidebarToggleBtn"
-                aria-label="Toggle sidebar"
-                aria-expanded="true"
-                style="width:36px;height:36px;">
-          <i class="bi bi-layout-sidebar-inset"></i>
-        </button>
-
-        <button type="button"
-                class="btn btn-sage-soft btn-sm d-lg-none d-inline-flex align-items-center justify-content-center"
-                data-bs-toggle="offcanvas"
-                data-bs-target="#mobileSidebar"
-                aria-label="Buka menu navigasi"
-                style="width:36px;height:36px;">
-          <i class="bi bi-list fs-5"></i>
-        </button>
-
-        <nav aria-label="Breadcrumb" class="d-none d-sm-block ms-1">
-          <ol class="breadcrumb mb-0">
-            <li class="breadcrumb-item text-sage-muted">Admin</li>
-            <li class="breadcrumb-item text-sage-muted">Master Data</li>
-            <li class="breadcrumb-item active" aria-current="page">Manajemen User</li>
-          </ol>
-        </nav>
-      </div>
-
-      <div class="d-flex align-items-center gap-2">
-        <span class="badge badge-sage d-none d-md-inline-flex align-items-center gap-1 py-2 px-2">
-          <i class="bi bi-calendar3"></i>25 Des 2026
-        </span>
-
-        <div class="dropdown">
-          <button class="btn btn-light btn-sm border d-flex align-items-center gap-2 py-1 px-2"
-                  type="button" data-bs-toggle="dropdown" aria-expanded="false">
-            <span class="avatar-circle avatar-circle--sm">BS</span>
-            <span class="d-none d-md-inline fw-semibold small">Budi Santoso</span>
-            <i class="bi bi-chevron-down small text-sage-muted"></i>
-          </button>
-
-          <ul class="dropdown-menu dropdown-menu-end">
-            <li><h6 class="dropdown-header">Admin Koperasi</h6></li>
-            <li>
-              <a class="dropdown-item" href="../../dashboard/index.php">
-                <i class="bi bi-speedometer2 me-2"></i>Dashboard
-              </a>
-            </li>
-            <li><hr class="dropdown-divider"></li>
-            <li>
-              <a class="dropdown-item text-danger" href="../../../logout.php">
-                <i class="bi bi-box-arrow-left me-2"></i>Logout
-              </a>
-            </li>
-          </ul>
-        </div>
-      </div>
-    </header>
+    <?php
+$breadcrumbParent = 'Master Data';
+$pageTitle = 'Manajemen User';
+include '../../../includes/header.php';
+?>
 
     <!-- Content -->
     <main class="app-content">

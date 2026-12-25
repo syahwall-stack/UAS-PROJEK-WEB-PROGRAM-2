@@ -22,7 +22,11 @@
 
     <div class="app-main">
 
-      <?php include '../../includes/header.php'; ?>
+      <?php
+$breadcrumbParent = 'Admin';
+$pageTitle = 'Dashboard';
+include '../../includes/header.php';
+?>
 
       <!-- Main Content -->
       <main class="app-content">

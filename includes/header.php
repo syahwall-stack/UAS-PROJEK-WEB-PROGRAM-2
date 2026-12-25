@@ -28,8 +28,12 @@ $logoutUrl = $baseUrl . '/logout.php';
 
     <nav aria-label="Breadcrumb" class="d-none d-sm-block ms-1">
       <ol class="breadcrumb mb-0">
-        <li class="breadcrumb-item text-sage-muted">Admin</li>
-        <li class="breadcrumb-item active" aria-current="page">Dashboard</li>
+        <li class="breadcrumb-item text-sage-muted">
+  <?= htmlspecialchars($breadcrumbParent ?? 'Admin'); ?>
+</li>
+<li class="breadcrumb-item active" aria-current="page">
+  <?= htmlspecialchars($pageTitle ?? 'Dashboard'); ?>
+</li>
       </ol>
     </nav>
   </div>

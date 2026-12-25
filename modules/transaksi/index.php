@@ -25,50 +25,11 @@
   <div class="app-main">
 
     <!-- TOPBAR -->
-    <header class="app-topbar d-flex align-items-center justify-content-between gap-2">
-      <div class="d-flex align-items-center gap-3">
-        <button type="button" class="btn btn-action-icon" id="sidebarToggleBtn" aria-label="Toggle sidebar">
-          <i class="bi bi-list"></i>
-        </button>
-
-        <button type="button"
-                class="btn btn-action-icon d-lg-none"
-                data-bs-toggle="offcanvas"
-                data-bs-target="#mobileSidebar"
-                aria-label="Buka menu">
-          <i class="bi bi-list"></i>
-        </button>
-
-        <div>
-          <div class="breadcrumb mb-0">
-            <a href="../dashboard/index.php">Dashboard</a>
-            <span class="mx-2">/</span>
-            <span>Riwayat Transaksi</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="d-flex align-items-center gap-3">
-        <span class="badge badge-sage">
-          <i class="bi bi-calendar3 me-1"></i>25 Des 2026
-        </span>
-
-        <div class="dropdown">
-          <button class="btn btn-light border dropdown-toggle" type="button" data-bs-toggle="dropdown">
-            <span class="avatar-circle avatar-circle--sm me-1">BS</span>
-            Budi Santoso
-          </button>
-
-          <ul class="dropdown-menu dropdown-menu-end">
-            <li>
-              <a class="dropdown-item" href="../../login.php">
-                <i class="bi bi-box-arrow-left me-2"></i>Keluar
-              </a>
-            </li>
-          </ul>
-        </div>
-      </div>
-    </header>
+    <?php
+$breadcrumbParent = 'Operasional';
+$pageTitle = 'Riwayat Transaksi';
+include '../../includes/header.php';
+?>
 
     <!-- PAGE CONTENT -->
     <main class="app-content">
