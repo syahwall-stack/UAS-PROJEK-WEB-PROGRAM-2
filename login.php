@@ -1,3 +1,61 @@
+<?php
+require_once 'config/database.php';
+
+$error = '';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
+    // Mengambil data dari form
+    $username = trim($_POST['username'] ?? '');
+    $password = $_POST['password'] ?? '';
+
+    // Memastikan semua kolom terisi
+    if ($username === '' || $password === '') {
+        $error = 'Username dan password wajib diisi.';
+    }
+    else {
+    // Mencari akun berdasarkan username
+        $query = "SELECT id, nama_lengkap, username, password, role
+                FROM users
+                WHERE username = :username
+                LIMIT 1";
+
+        $stmt = $pdo->prepare($query);
+        $stmt->execute([
+            ':username' => $username
+        ]);
+
+        $user = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$user || !password_verify($password, $user['password'])) {
+        $error = 'Username atau password salah.';
+        }
+
+        else {
+        // Membuat session pengguna
+        session_start();
+
+        // Memperbarui ID session setelah login
+        session_regenerate_id(true);
+
+        $_SESSION['user_id'] = $user['id'];
+        $_SESSION['nama_lengkap'] = $user['nama_lengkap'];
+        $_SESSION['username'] = $user['username'];
+        $_SESSION['role'] = $user['role'];
+
+        // Mengarahkan pengguna sesuai role
+        if ($user['role'] === 'admin') {
+            header('Location: modules/dashboard/index.php');
+        } else {
+            header('Location: modules/kasir/dashboard/index.php');
+        }
+
+        exit;
+        }
+    }
+}
+?>
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -61,14 +119,19 @@
           <span class="badge badge-sage mb-2"><i class="bi bi-shield-lock me-1"></i>Multi-Role Access</span>
           <h2 id="loginHeading" class="h4 fw-bold mb-1">Masuk ke Sistem</h2>
           <p class="text-sage-muted small mb-0">Masukkan kredensial akun Anda untuk menuju panel sesuai peran.</p>
+          <?php if ($error !== ''): ?>
+            <div class="alert alert-danger small" role="alert">
+            <?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8'); ?>
+            </div>
+            <?php endif; ?>
         </header>
 
-        <form id="loginForm" class="needs-validation" novalidate>
+        <form id="loginForm" class="needs-validation" method="POST" action="login.php" novalidate>
           <div class="mb-3">
             <label for="loginUsername" class="form-label">Username atau NIP/NIS</label>
             <div class="input-group">
               <span class="input-group-text"><i class="bi bi-person"></i></span>
-              <input type="text" class="form-control" id="loginUsername" placeholder="Contoh: admin.koperasi" autocomplete="username" required minlength="3">
+              <input type="text" name="username" class="form-control" id="loginUsername" placeholder="Contoh: admin.koperasi" autocomplete="username" required minlength="3">
               <div class="invalid-feedback">Username wajib diisi minimal 3 karakter.</div>
             </div>
           </div>
@@ -77,24 +140,11 @@
             <label for="loginPassword" class="form-label">Kata Sandi</label>
             <div class="input-group">
               <span class="input-group-text"><i class="bi bi-lock"></i></span>
-              <input type="password" class="form-control" id="loginPassword" placeholder="Masukkan kata sandi" autocomplete="current-password" required minlength="4">
+              <input type="password" name="password" class="form-control" id="loginPassword" placeholder="Masukkan kata sandi" autocomplete="current-password" required minlength="4">
               <button class="btn btn-outline-secondary" type="button" id="togglePasswordBtn" aria-label="Tampilkan kata sandi">
                 <i class="bi bi-eye"></i>
               </button>
               <div class="invalid-feedback">Kata sandi wajib diisi minimal 4 karakter.</div>
-            </div>
-          </div>
-
-          <div class="mb-3">
-            <label for="loginRole" class="form-label">Peran Akses</label>
-            <div class="input-group">
-              <span class="input-group-text"><i class="bi bi-person-badge"></i></span>
-              <select class="form-select" id="loginRole" required>
-                <option value="">-- Pilih Peran --</option>
-                <option value="admin" selected>Admin &mdash; Back Office</option>
-                <option value="kasir">Kasir &mdash; Point of Sale</option>
-              </select>
-              <div class="invalid-feedback">Silakan pilih peran akses terlebih dahulu.</div>
             </div>
           </div>
 
@@ -112,35 +162,6 @@
             <i class="bi bi-box-arrow-in-right me-2"></i>Masuk ke Dashboard
           </button>
         </form>
-
-        <div class="preview-banner mt-4">
-          <i class="bi bi-info-circle-fill text-sage me-1"></i>
-          <strong>Pratinjau Frontend:</strong> Autentikasi dan sesi server belum aktif. Gunakan pintasan di bawah untuk langsung meninjau setiap peran.
-        </div>
-
-        <nav class="mt-3" aria-label="Pintasan pratinjau peran">
-          <p class="small fw-semibold text-sage-muted mb-2">Akses Cepat Antarmuka:</p>
-          <div class="row g-2">
-            <div class="col-sm-6">
-              <a href="modules/dashboard/index.php" class="preview-role-card">
-                <span class="preview-role-card__icon"><i class="bi bi-speedometer2"></i></span>
-                <div class="min-w-0">
-                  <strong class="d-block small lh-sm">Panel Admin</strong>
-                  <small class="text-sage-muted">Back Office</small>
-                </div>
-              </a>
-            </div>
-            <div class="col-sm-6">
-              <a href="modules/kasir/dashboard/index.php" class="preview-role-card">
-                <span class="preview-role-card__icon"><i class="bi bi-shop"></i></span>
-                <div class="min-w-0">
-                  <strong class="d-block small lh-sm">Panel Kasir</strong>
-                  <small class="text-sage-muted">Point of Sale</small>
-                </div>
-              </a>
-            </div>
-          </div>
-        </nav>
       </section>
     </div>
   </main>
