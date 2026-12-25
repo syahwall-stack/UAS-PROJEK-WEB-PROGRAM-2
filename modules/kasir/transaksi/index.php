@@ -1,12 +1,3 @@
-<?php
-$pageTitle = 'Transaksi Penjualan';
-$pageDescription = 'Halaman Transaksi Penjualan Point of Sale Koperasi Sekolah Mandiri.';
-$roleClass = 'role-kasir';
-$basePath = '../../../';
-
-include __DIR__ . '/../../../includes/header.php';
-?>
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
