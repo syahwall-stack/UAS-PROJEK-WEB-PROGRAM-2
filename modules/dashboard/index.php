@@ -1,5 +1,5 @@
 <?php
-require_once '../../includes/auth.php';
+require_once '../../includes/auth_check.php';
 require_role('admin');
 ?>
 
