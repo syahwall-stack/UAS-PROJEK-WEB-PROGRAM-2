@@ -1,5 +1,5 @@
-
 <?php
+require_once __DIR__ . '/csrf.php';
 if (!isset($kasirBaseUrl)) {
     $projectRoot = str_replace('\\', '/', realpath(__DIR__ . '/..'));
     $documentRoot = str_replace('\\', '/', realpath($_SERVER['DOCUMENT_ROOT']));
@@ -67,11 +67,19 @@ $kasirLogoutUrl = $kasirBaseUrl . '/logout.php';
         <li><hr class="dropdown-divider"></li>
 
         <li>
-          <a class="dropdown-item text-danger" href="<?= htmlspecialchars($kasirLogoutUrl); ?>">
+    <form action="<?= htmlspecialchars($kasirLogoutUrl); ?>" method="POST">
+        <input
+            type="hidden"
+            name="csrf_token"
+            value="<?= htmlspecialchars(generate_csrf_token()); ?>"
+        >
+
+        <button type="submit" class="dropdown-item text-danger">
             <i class="bi bi-box-arrow-left me-2"></i>
             Logout
-          </a>
-        </li>
+        </button>
+    </form>
+</li>
       </ul>
     </div>
 

@@ -76,7 +76,19 @@ $logoutUrl = $baseUrl . '/logout.php';
         <li><a class="dropdown-item" href="<?= htmlspecialchars($masterUrl); ?>"><i class="bi bi-database me-2"></i>Master Data</a></li>
         <li><a class="dropdown-item" href="<?= htmlspecialchars($transaksiUrl); ?>"><i class="bi bi-receipt me-2"></i>Riwayat Transaksi</a></li>
         <li><hr class="dropdown-divider"></li>
-        <li><a class="dropdown-item text-danger" href="<?= htmlspecialchars($logoutUrl); ?>"><i class="bi bi-box-arrow-left me-2"></i>Logout</a></li>
+        <li>
+    <form action="<?= htmlspecialchars($logoutUrl); ?>" method="POST">
+        <input
+            type="hidden"
+            name="csrf_token"
+            value="<?= htmlspecialchars(generate_csrf_token()); ?>"
+        >
+
+        <button type="submit" class="dropdown-item text-danger">
+            <i class="bi bi-box-arrow-left me-2"></i>Logout
+        </button>
+    </form>
+</li>
       </ul>
     </div>
   </div>
