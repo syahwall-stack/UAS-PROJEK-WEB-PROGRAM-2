@@ -1,6 +1,10 @@
 <?php
-require_once 'config/database.php';
+session_start();
 
+require_once 'config/database.php';
+require_once 'includes/csrf.php';
+
+$csrfToken = generate_csrf_token();
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
