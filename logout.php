@@ -1,8 +1,10 @@
 <?php
-require_once __DIR__ . '/csrf.php';
+
+// Memulai session terlebih dahulu
 session_start();
 
-require_once 'includes/csrf.php';
+// Memanggil fungsi CSRF
+require_once __DIR__ . '/includes/csrf.php';
 
 // Memastikan logout hanya melalui POST
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -26,4 +28,3 @@ session_destroy();
 // Kembali ke halaman login
 header('Location: login.php');
 exit;
-?>

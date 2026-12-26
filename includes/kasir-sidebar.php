@@ -1,4 +1,3 @@
-
 <?php
 $projectRoot = str_replace('\\', '/', realpath(__DIR__ . '/..'));
 $documentRoot = str_replace('\\', '/', realpath($_SERVER['DOCUMENT_ROOT']));
@@ -10,6 +9,16 @@ $kasirTransaksiUrl = $kasirBaseUrl . '/modules/kasir/transaksi/index.php';
 $kasirRiwayatUrl = $kasirBaseUrl . '/modules/kasir/transaksi/riwayat.php';
 $kasirLogoutUrl = $kasirBaseUrl . '/logout.php';
 $kasirLogoUrl = $kasirBaseUrl . '/assets/images/logo-koperasi.svg';
+
+// Mengambil alamat halaman yang sedang dibuka
+$kasirCurrentPath = str_replace('\\', '/', $_SERVER['PHP_SELF']);
+
+// Menentukan menu yang sedang aktif
+$isKasirDashboard = strpos($kasirCurrentPath, '/modules/kasir/dashboard/') !== false;
+
+$isKasirTransaksi = strpos($kasirCurrentPath, '/modules/kasir/transaksi/index.php') !== false;
+
+$isKasirRiwayat = strpos($kasirCurrentPath, '/modules/kasir/transaksi/riwayat.php') !== false;
 ?>
 
 <!-- Desktop Sidebar (Kasir) -->
@@ -27,17 +36,17 @@ $kasirLogoUrl = $kasirBaseUrl . '/assets/images/logo-koperasi.svg';
   <nav class="app-sidebar__nav">
     <p class="sidebar-section-label">Menu Kasir</p>
 
-    <a href="<?= htmlspecialchars($kasirDashboardUrl); ?>" class="sidebar-link active" aria-current="page" title="Dashboard Kasir">
+    <a href="<?= htmlspecialchars($kasirDashboardUrl); ?>" class="sidebar-link <?= $isKasirDashboard ? 'active' : '' ?>" aria-current="<?= $isKasirDashboard ? 'page' : 'false' ?>" title="Dashboard Kasir">
       <i class="bi bi-shop"></i>
       <span class="sidebar-text">Dashboard Kasir</span>
     </a>
 
-    <a href="<?= htmlspecialchars($kasirTransaksiUrl); ?>" class="sidebar-link" title="Transaksi Penjualan">
+    <a href="<?= htmlspecialchars($kasirTransaksiUrl); ?>" class="sidebar-link <?= $isKasirTransaksi ? 'active' : '' ?>" title="Transaksi Penjualan">
       <i class="bi bi-cart-plus"></i>
       <span class="sidebar-text">Transaksi Penjualan</span>
     </a>
 
-    <a href="<?= htmlspecialchars($kasirRiwayatUrl); ?>" class="sidebar-link" title="Riwayat Transaksi">
+    <a href="<?= htmlspecialchars($kasirRiwayatUrl); ?>" class="sidebar-link <?= $isKasirRiwayat ? 'active' : '' ?>" title="Riwayat Transaksi">
       <i class="bi bi-clock-history"></i>
       <span class="sidebar-text">Riwayat Transaksi</span>
     </a>
@@ -81,17 +90,17 @@ $kasirLogoUrl = $kasirBaseUrl . '/assets/images/logo-koperasi.svg';
 
   <div class="offcanvas-body d-flex flex-column justify-content-between p-3">
     <nav>
-      <a href="<?= htmlspecialchars($kasirDashboardUrl); ?>" class="sidebar-link active">
+      <a href="<?= htmlspecialchars($kasirDashboardUrl); ?>" class="sidebar-link <?= $isKasirDashboard ? 'active' : '' ?>">
         <i class="bi bi-shop"></i>
         <span>Dashboard Kasir</span>
       </a>
 
-      <a href="<?= htmlspecialchars($kasirTransaksiUrl); ?>" class="sidebar-link">
+      <a href="<?= htmlspecialchars($kasirTransaksiUrl); ?>" class="sidebar-link <?= $isKasirTransaksi ? 'active' : '' ?>">
         <i class="bi bi-cart-plus"></i>
         <span>Transaksi Penjualan</span>
       </a>
 
-      <a href="<?= htmlspecialchars($kasirRiwayatUrl); ?>" class="sidebar-link">
+      <a href="<?= htmlspecialchars($kasirRiwayatUrl); ?>" class="sidebar-link <?= $isKasirRiwayat ? 'active' : '' ?>">
         <i class="bi bi-clock-history"></i>
         <span>Riwayat Transaksi</span>
       </a>

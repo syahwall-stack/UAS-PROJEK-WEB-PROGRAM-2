@@ -18,6 +18,18 @@ $transaksiUrl = $baseUrl . '/modules/transaksi/index.php';
 $logoutUrl = $baseUrl . '/logout.php';
 
 $logoUrl = $baseUrl . '/assets/images/logo-koperasi.svg';
+
+// Mengambil nama file dan folder halaman yang sedang dibuka
+$currentPage = basename($_SERVER['PHP_SELF']);
+$currentPath = str_replace('\\', '/', $_SERVER['PHP_SELF']);
+
+// Menentukan halaman aktif
+$isDashboard = $currentPage === 'index.php'
+    && strpos($currentPath, '/modules/dashboard/') !== false;
+
+$isMaster = strpos($currentPath, '/modules/master/') !== false;
+
+$isTransaksi = strpos($currentPath, '/modules/transaksi/') !== false;
 ?>
 
 <!-- Desktop Sidebar (Admin) -->
@@ -33,14 +45,16 @@ $logoUrl = $baseUrl . '/assets/images/logo-koperasi.svg';
   <nav class="app-sidebar__nav">
     <p class="sidebar-section-label">Utama</p>
 
-    <a href="<?= $dashboardUrl ?>" class="sidebar-link active" title="Dashboard Admin">
+    <a href="<?= $dashboardUrl ?>"
+   class="sidebar-link <?= $isDashboard ? 'active' : '' ?>"
+   title="Dashboard Admin">
       <i class="bi bi-speedometer2"></i>
       <span class="sidebar-text">Dashboard Admin</span>
     </a>
 
     <p class="sidebar-section-label mt-2">Master Data</p>
 
-    <a class="sidebar-link sidebar-dropdown-toggle"
+    <a class="sidebar-link sidebar-dropdown-toggle <?=  $isMaster ? 'active' : '' ?>"
        data-bs-toggle="collapse"
        href="#adminMasterMenu"
        role="button"
@@ -52,31 +66,32 @@ $logoUrl = $baseUrl . '/assets/images/logo-koperasi.svg';
       <i class="bi bi-chevron-down ms-auto small sidebar-caret"></i>
     </a>
 
-    <div class="collapse show sidebar-collapse-panel" id="adminMasterMenu">
-      <a href="<?= $masterUrl ?>" class="sidebar-link sidebar-link--submenu">
+    <div class="collapse <?= $isMaster ? 'show' : '' ?> sidebar-collapse-panel" id="adminMasterMenu">
+      <a href="<?= $masterUrl ?>" class="sidebar-link sidebar-link--submenu <?= $currentPath === $masterUrl ? 'active' : '' ?>">
         <i class="bi bi-grid"></i><span>Ringkasan Master</span>
       </a>
 
-      <a href="<?= $anggotaUrl ?>" class="sidebar-link sidebar-link--submenu">
+      <a href="<?= $anggotaUrl ?>" class="sidebar-link sidebar-link--submenu <?= $currentPath === $anggotaUrl ? 'active' : '' ?>">
         <i class="bi bi-people"></i><span>Manajemen Anggota</span>
       </a>
 
-      <a href="<?= $kategoriUrl ?>" class="sidebar-link sidebar-link--submenu">
+      <a href="<?= $kategoriUrl ?>" class="sidebar-link sidebar-link--submenu <?= $currentPath === $kategoriUrl ? 'active' : '' ?>">
         <i class="bi bi-tags"></i><span>Manajemen Kategori</span>
       </a>
 
-      <a href="<?= $produkUrl ?>" class="sidebar-link sidebar-link--submenu">
+      <a href="<?= $produkUrl ?>" class="sidebar-link sidebar-link--submenu <?= $currentPath === $produkUrl ? 'active' : '' ?>">
         <i class="bi bi-box-seam"></i><span>Manajemen Produk</span>
       </a>
 
-      <a href="<?= $userUrl ?>" class="sidebar-link sidebar-link--submenu">
+      <a href="<?= $userUrl ?>" class="sidebar-link sidebar-link--submenu <?= $currentPath === $userUrl ? 'active' : '' ?>">
         <i class="bi bi-person-gear"></i><span>Manajemen User</span>
       </a>
     </div>
 
     <p class="sidebar-section-label mt-2">Operasional</p>
 
-    <a href="<?= $transaksiUrl ?>" class="sidebar-link">
+    <a href="<?= $transaksiUrl ?>"
+   class="sidebar-link <?= $isTransaksi ? 'active' : '' ?>">
       <i class="bi bi-receipt"></i>
       <span class="sidebar-text">Riwayat Transaksi</span>
     </a>
@@ -126,36 +141,38 @@ $logoUrl = $baseUrl . '/assets/images/logo-koperasi.svg';
     <nav>
       <p class="sidebar-section-label">Utama</p>
 
-      <a href="<?= $dashboardUrl ?>" class="sidebar-link active">
+      <a href="<?= $dashboardUrl ?>"
+   class="sidebar-link <?= $isDashboard ? 'active' : '' ?>">
         <i class="bi bi-speedometer2"></i>
         <span>Dashboard Admin</span>
       </a>
 
       <p class="sidebar-section-label mt-2">Master Data</p>
 
-      <a href="<?= $masterUrl ?>" class="sidebar-link">
+      <a href="<?= $masterUrl ?>" class="sidebar-link sidebar-link--submenu <?= $currentPath === $masterUrl ? 'active' : '' ?>">
         <i class="bi bi-grid"></i><span>Ringkasan Master Data</span>
       </a>
 
-      <a href="<?= $anggotaUrl ?>" class="sidebar-link">
+      <a href="<?= $anggotaUrl ?>" class="sidebar-link <?= $currentPath === $anggotaUrl ? 'active' : '' ?>">
         <i class="bi bi-people"></i><span>Manajemen Anggota</span>
       </a>
 
-      <a href="<?= $kategoriUrl ?>" class="sidebar-link">
+      <a href="<?= $kategoriUrl ?>" class="sidebar-link <?= $currentPath === $kategoriUrl ? 'active' : '' ?>">
         <i class="bi bi-tags"></i><span>Manajemen Kategori</span>
       </a>
 
-      <a href="<?= $produkUrl ?>" class="sidebar-link">
+      <a href="<?= $produkUrl ?>" class="sidebar-link <?= $currentPath === $produkUrl ? 'active' : '' ?>">
         <i class="bi bi-box-seam"></i><span>Manajemen Produk</span>
       </a>
 
-      <a href="<?= $userUrl ?>" class="sidebar-link">
+      <a href="<?= $userUrl ?>" class="sidebar-link <?= $currentPath === $userUrl ? 'active' : '' ?>">
         <i class="bi bi-person-gear"></i><span>Manajemen User</span>
       </a>
 
       <p class="sidebar-section-label mt-2">Operasional</p>
 
-      <a href="<?= $transaksiUrl ?>" class="sidebar-link">
+      <a href="<?= $transaksiUrl ?>"
+   class="sidebar-link <?= $isTransaksi ? 'active' : '' ?>">
         <i class="bi bi-receipt"></i><span>Riwayat Transaksi</span>
       </a>
     </nav>

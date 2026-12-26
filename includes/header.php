@@ -1,5 +1,5 @@
-
 <?php
+require_once __DIR__ . '/csrf.php';
 // Mengambil URL dasar proyek jika belum dibuat oleh sidebar.php.
 if (!isset($baseUrl)) {
     $projectRoot = str_replace('\\', '/', realpath(__DIR__ . '/..'));
