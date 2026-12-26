@@ -5,56 +5,63 @@ require_once 'config/database.php';
 require_once 'includes/csrf.php';
 
 $csrfToken = generate_csrf_token();
+
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-    // Mengambil data dari form
-    $username = trim($_POST['username'] ?? '');
-    $password = $_POST['password'] ?? '';
+    // Memeriksa token CSRF
+    $token = $_POST['csrf_token'] ?? '';
 
-    // Memastikan semua kolom terisi
-    if ($username === '' || $password === '') {
-        $error = 'Username dan password wajib diisi.';
-    }
-    else {
-    // Mencari akun berdasarkan username
-        $query = "SELECT id, nama_lengkap, username, password, role
-                FROM users
-                WHERE username = :username
-                LIMIT 1";
+    if (!verify_csrf_token($token)) {
+        $error = 'Token CSRF tidak valid. Silakan muat ulang halaman.';
+    } else {
 
-        $stmt = $pdo->prepare($query);
-        $stmt->execute([
-            ':username' => $username
-        ]);
+        // Mengambil data dari form
+        $username = trim($_POST['username'] ?? '');
+        $password = $_POST['password'] ?? '';
 
-        $user = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        if (!$user || !password_verify($password, $user['password'])) {
-        $error = 'Username atau password salah.';
-        }
-
-        else {
-        // Membuat session pengguna
-        session_start();
-
-        // Memperbarui ID session setelah login
-        session_regenerate_id(true);
-
-        $_SESSION['user_id'] = $user['id'];
-        $_SESSION['nama_lengkap'] = $user['nama_lengkap'];
-        $_SESSION['username'] = $user['username'];
-        $_SESSION['role'] = $user['role'];
-
-        // Mengarahkan pengguna sesuai role
-        if ($user['role'] === 'admin') {
-            header('Location: modules/dashboard/index.php');
+        // Memastikan semua kolom terisi
+        if ($username === '' || $password === '') {
+            $error = 'Username dan password wajib diisi.';
         } else {
-            header('Location: modules/kasir/dashboard/index.php');
-        }
 
-        exit;
+            // Mencari akun berdasarkan username
+            $query = "SELECT id, nama_lengkap, username, password, role
+                      FROM users
+                      WHERE username = :username
+                      LIMIT 1";
+
+            $stmt = $pdo->prepare($query);
+            $stmt->execute([
+                ':username' => $username
+            ]);
+
+            $user = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            // Memeriksa username dan password
+            if (!$user || !password_verify($password, $user['password'])) {
+                $error = 'Username atau password salah.';
+            } else {
+
+                // Memperbarui ID session setelah login
+                session_regenerate_id(true);
+
+                // Menyimpan data pengguna ke session
+                $_SESSION['user_id'] = $user['id'];
+                $_SESSION['nama_lengkap'] = $user['nama_lengkap'];
+                $_SESSION['username'] = $user['username'];
+                $_SESSION['role'] = $user['role'];
+
+                // Mengarahkan pengguna sesuai role
+                if ($user['role'] === 'admin') {
+                    header('Location: modules/dashboard/index.php');
+                } else {
+                    header('Location: modules/kasir/dashboard/index.php');
+                }
+
+                exit;
+            }
         }
     }
 }
@@ -131,6 +138,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </header>
 
         <form id="loginForm" class="needs-validation" method="POST" action="login.php" novalidate>
+            <input type="hidden" name="csrf_token"value="<?= htmlspecialchars($csrfToken); ?>">
           <div class="mb-3">
             <label for="loginUsername" class="form-label">Username atau NIP/NIS</label>
             <div class="input-group">
