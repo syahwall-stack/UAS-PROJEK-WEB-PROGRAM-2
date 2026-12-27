@@ -63,3 +63,6 @@ CREATE TABLE detail_transaksi (
 INSERT INTO users (nama_lengkap, username, password, role) VALUES
 ('Administrator Koperasi', 'admin', 'admin123', 'admin'),
 ('Kasir Utama', 'kasir1', 'kasir123', 'kasir');
+
+ALTER TABLE anggota ADD foto VARCHAR(255) DEFAULT NULL;
+ALTER TABLE kategori ADD gambar VARCHAR(255) DEFAULT NULL;

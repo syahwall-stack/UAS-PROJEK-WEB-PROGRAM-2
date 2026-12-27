@@ -4,7 +4,7 @@
 $host = 'localhost';
 $dbname = 'db_koperasi';
 $username = 'root';
-$password = 'syahwall';
+$password = '';
 
 try {
     $pdo = new PDO(
@@ -14,7 +14,6 @@ try {
     );
 
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-
 } catch (PDOException $e) {
     die("Koneksi database gagal: " . $e->getMessage());
 }
