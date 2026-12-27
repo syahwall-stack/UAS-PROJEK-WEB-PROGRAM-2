@@ -59,3 +59,7 @@ CREATE TABLE detail_transaksi (
     CONSTRAINT fk_detail_transaksi FOREIGN KEY (id_transaksi) REFERENCES transaksi(id_transaksi) ON DELETE CASCADE,
     CONSTRAINT fk_detail_produk FOREIGN KEY (id_produk) REFERENCES produk(id_produk)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+INSERT INTO users (nama_lengkap, username, password, role) VALUES
+('Administrator Koperasi', 'admin', 'admin123', 'admin'),
+('Kasir Utama', 'kasir1', 'kasir123', 'kasir');

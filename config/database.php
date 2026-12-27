@@ -4,7 +4,7 @@
 $host = 'localhost';
 $dbname = 'db_koperasi';
 $username = 'root';
-$password = '';
+$password = 'syahwall';
 
 try {
     $pdo = new PDO(

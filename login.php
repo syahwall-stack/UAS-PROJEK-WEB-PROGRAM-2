@@ -3,6 +3,7 @@ session_start();
 
 require_once 'config/database.php';
 require_once 'includes/csrf.php';
+require_once 'includes/auth_check.php';
 
 $csrfToken = generate_csrf_token();
 
