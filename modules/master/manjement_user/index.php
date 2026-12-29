@@ -1,6 +1,106 @@
 <?php
 require_once '../../../includes/auth_check.php';
 require_role('admin');
+
+require_once '../../../config/database.php';
+
+require_once '../../../includes/csrf.php';
+
+// Mengambil pesan notifikasi dari session
+$userMessage = $_SESSION['user_message'] ?? '';
+unset($_SESSION['user_message']);
+
+// Mengambil kata kunci pencarian dan filter role
+$keyword = trim($_GET['search'] ?? '');
+$filterRole = $_GET['role'] ?? '';
+
+// Pengaturan pagination
+$limit = 5;
+$page = max(1, (int) ($_GET['page'] ?? 1));
+$offset = ($page - 1) * $limit;
+
+// Menyiapkan query dasar
+$sql = "
+    SELECT id, nama_lengkap, username, role, created_at
+    FROM users
+    WHERE 1 = 1
+";
+
+$params = [];
+
+// Filter berdasarkan nama lengkap atau username
+if ($keyword !== '') {
+    $sql .= " AND (nama_lengkap LIKE :keyword OR username LIKE :keyword)";
+    $params[':keyword'] = '%' . $keyword . '%';
+}
+
+// Filter berdasarkan role
+if (in_array($filterRole, ['admin', 'kasir'], true)) {
+    $sql .= " AND role = :role";
+    $params[':role'] = $filterRole;
+}
+
+// Menghitung total data sesuai pencarian dan filter
+$countSql = "
+    SELECT COUNT(*) 
+    FROM users
+    WHERE 1 = 1
+";
+
+if ($keyword !== '') {
+    $countSql .= " AND (nama_lengkap LIKE :keyword OR username LIKE :keyword)";
+}
+
+if (in_array($filterRole, ['admin', 'kasir'], true)) {
+    $countSql .= " AND role = :role";
+}
+
+$countStmt = $pdo->prepare($countSql);
+$countStmt->execute($params);
+
+$totalData = (int) $countStmt->fetchColumn();
+
+// Menghitung jumlah halaman
+$totalPages = (int) ceil($totalData / $limit);
+
+// Memastikan halaman tidak melebihi jumlah halaman
+if ($totalPages > 0 && $page > $totalPages) {
+    $page = $totalPages;
+    $offset = ($page - 1) * $limit;
+}
+
+// Mengurutkan dan membatasi data pengguna
+$sql .= " ORDER BY id ASC LIMIT :limit OFFSET :offset";
+
+// Menjalankan query
+$stmt = $pdo->prepare($sql);
+
+foreach ($params as $key => $value) {
+    $stmt->bindValue($key, $value);
+}
+
+$stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+$stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+
+$stmt->execute();
+
+$users = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+// Menghitung statistik seluruh pengguna
+$statsSql = "
+    SELECT
+        COUNT(*) AS total_users,
+        SUM(role = 'admin') AS total_admin,
+        SUM(role = 'kasir') AS total_kasir
+    FROM users
+";
+
+$statsStmt = $pdo->query($statsSql);
+$stats = $statsStmt->fetch(PDO::FETCH_ASSOC);
+
+$totalUsers = (int) $stats['total_users'];
+$totalAdmin = (int) $stats['total_admin'];
+$totalKasir = (int) $stats['total_kasir'];
 ?>
 
 <!DOCTYPE html>
@@ -58,7 +158,7 @@ include '../../../includes/header.php';
             <div class="d-flex justify-content-between align-items-start gap-2">
               <div>
                 <p class="stat-card__label">Total Pengguna</p>
-                <p class="stat-card__value" id="totalUsers">4</p>
+                <p class="stat-card__value"><?= $totalUsers; ?></p>
                 <p class="stat-card__meta mb-0">Seluruh akun terdaftar</p>
               </div>
               <span class="stat-card__icon"><i class="bi bi-people"></i></span>
@@ -71,7 +171,7 @@ include '../../../includes/header.php';
             <div class="d-flex justify-content-between align-items-start gap-2">
               <div>
                 <p class="stat-card__label">Administrator</p>
-                <p class="stat-card__value" id="totalAdmin">1</p>
+                <p class="stat-card__value"><?= $totalAdmin ?></p>
                 <p class="stat-card__meta mb-0">Akun dengan role Admin</p>
               </div>
               <span class="stat-card__icon"><i class="bi bi-shield-check"></i></span>
@@ -84,7 +184,7 @@ include '../../../includes/header.php';
             <div class="d-flex justify-content-between align-items-start gap-2">
               <div>
                 <p class="stat-card__label">Petugas Kasir</p>
-                <p class="stat-card__value" id="totalKasir">3</p>
+                <p class="stat-card__value"><?= $totalKasir ?></p>
                 <p class="stat-card__meta mb-0">Akun dengan role Kasir</p>
               </div>
               <span class="stat-card__icon"><i class="bi bi-person-badge"></i></span>
@@ -98,26 +198,54 @@ include '../../../includes/header.php';
       <section class="card sage-card">
 
         <div class="card-header d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
-          <div>
-            <h2 class="h6 fw-bold mb-0">Daftar Pengguna</h2>
-            <small class="text-sage-muted">Informasi seluruh akun pengguna sistem</small>
-          </div>
+    <div>
+        <h2 class="h6 fw-bold mb-0">Daftar Pengguna</h2>
+        <small class="text-sage-muted">
+            Informasi seluruh akun pengguna sistem
+        </small>
+    </div>
 
-          <div class="d-flex flex-column flex-sm-row gap-2">
-            <div class="input-group input-group-sm" style="min-width:220px;">
-              <span class="input-group-text bg-white">
+    <form method="GET" class="d-flex flex-column flex-sm-row gap-2">
+
+        <div class="input-group input-group-sm" style="min-width:220px;">
+            <span class="input-group-text bg-white">
                 <i class="bi bi-search"></i>
-              </span>
-              <input type="search" class="form-control" id="searchUser" placeholder="Cari nama atau username...">
-            </div>
+            </span>
 
-            <select class="form-select form-select-sm" id="filterRole" style="min-width:140px;">
-              <option value="">Semua Role</option>
-              <option value="admin">Admin</option>
-              <option value="kasir">Kasir</option>
-            </select>
-          </div>
+            <input
+                type="search"
+                class="form-control"
+                id="searchUser"
+                name="search"
+                placeholder="Cari nama atau username..."
+                value="<?= htmlspecialchars($keyword); ?>"
+            >
         </div>
+
+        <select
+            class="form-select form-select-sm"
+            id="filterRole"
+            name="role"
+            style="min-width:140px;"
+            onchange="this.form.submit()"
+        >
+            <option value="">Semua Role</option>
+
+            <option value="admin" <?= $filterRole === 'admin' ? 'selected' : ''; ?>>
+                Admin
+            </option>
+
+            <option value="kasir" <?= $filterRole === 'kasir' ? 'selected' : ''; ?>>
+                Kasir
+            </option>
+        </select>
+
+        <button type="submit" class="btn btn-primary btn-sm">
+            Cari
+        </button>
+
+    </form>
+</div>
 
         <div class="table-responsive">
           <table class="table table-sage align-middle mb-0">
@@ -132,27 +260,101 @@ include '../../../includes/header.php';
               </tr>
             </thead>
 
-            <tbody id="userTableBody"></tbody>
+            <tbody id="userTableBody">
+    <?php if (count($users) > 0): ?>
+        <?php foreach ($users as $index => $user): ?>
+            <tr>
+                <td><?= $offset + $index + 1; ?></td>
+
+                <td class="fw-semibold">
+                    <?= htmlspecialchars($user['nama_lengkap']); ?>
+                </td>
+
+                <td>
+                    <?= htmlspecialchars($user['username']); ?>
+                </td>
+
+                <td>
+                    <?php if ($user['role'] === 'admin'): ?>
+                        <span class="badge bg-primary-subtle text-primary">
+                            Admin
+                        </span>
+                    <?php else: ?>
+                        <span class="badge bg-success-subtle text-success">
+                            Kasir
+                        </span>
+                    <?php endif; ?>
+                </td>
+
+                <td>
+                    <?= date('d M Y', strtotime($user['created_at'])); ?>
+                </td>
+
+                <td class="text-end">
+                  <button type="button" class="btn btn-outline-sage btn-sm" title="Edit" data-action="edit" data-id="<?= (int) $user['id']; ?>" data-name="<?= htmlspecialchars($user['nama_lengkap'], ENT_QUOTES, 'UTF-8'); ?>" data-username="<?= htmlspecialchars($user['username'], ENT_QUOTES, 'UTF-8'); ?>" data-role="<?= htmlspecialchars($user['role'], ENT_QUOTES, 'UTF-8'); ?>">
+                  <i class="bi bi-pencil-square"></i>
+                  </button>
+
+                  <button type="button" class="btn btn-outline-danger btn-sm" title="Hapus" data-action="delete" data-id="<?= (int) $user['id']; ?>" data-name="<?= htmlspecialchars($user['nama_lengkap'], ENT_QUOTES, 'UTF-8'); ?>" data-username="<?= htmlspecialchars($user['username'], ENT_QUOTES, 'UTF-8'); ?>" >
+                  <i class="bi bi-trash"></i>
+                  </button>
+                </td>
+            </tr>
+        <?php endforeach; ?>
+    <?php else: ?>
+        <tr>
+            <td colspan="6" class="text-center py-4 text-sage-muted">
+                Belum ada pengguna terdaftar.
+            </td>
+        </tr>
+    <?php endif; ?>
+</tbody>
           </table>
         </div>
 
         <div class="card-footer bg-transparent d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
-          <small class="text-sage-muted" id="userTableInfo">Menampilkan 4 pengguna</small>
-          <small class="text-sage-muted">Data dummy untuk preview frontend</small>
+          <small class="text-sage-muted" id="userTableInfo">Menampilkan 5 pengguna</small>
         </div>
+        <?php if ($totalPages > 1): ?>
+    <div class="card-footer bg-transparent">
+        <nav aria-label="Navigasi halaman pengguna">
+            <ul class="pagination pagination-sm justify-content-end mb-0">
+
+                <li class="page-item <?= $page <= 1 ? 'disabled' : ''; ?>">
+                    <a class="page-link"
+                       href="?page=<?= $page - 1; ?>&search=<?= urlencode($keyword); ?>&role=<?= urlencode($filterRole); ?>">
+                        Previous
+                    </a>
+                </li>
+
+                <?php for ($i = 1; $i <= $totalPages; $i++): ?>
+                    <li class="page-item <?= $page === $i ? 'active' : ''; ?>">
+                        <a class="page-link"
+                           href="?page=<?= $i; ?>&search=<?= urlencode($keyword); ?>&role=<?= urlencode($filterRole); ?>">
+                            <?= $i; ?>
+                        </a>
+                    </li>
+                <?php endfor; ?>
+
+                <li class="page-item <?= $page >= $totalPages ? 'disabled' : ''; ?>">
+                    <a class="page-link"
+                       href="?page=<?= $page + 1; ?>&search=<?= urlencode($keyword); ?>&role=<?= urlencode($filterRole); ?>">
+                        Next
+                    </a>
+                </li>
+
+            </ul>
+        </nav>
+    </div>
+<?php endif; ?>
 
       </section>
-
-      <p class="small text-sage-muted mt-3 mb-0">
-        <i class="bi bi-info-circle me-1"></i>
-        Halaman ini masih berupa preview frontend. Pengelolaan akun belum terhubung dengan database.
-      </p>
 
     </main>
 
     <footer class="app-footer d-flex flex-column flex-sm-row justify-content-between gap-2">
       <span>Koperasi Sekolah Mandiri &mdash; SMA Negeri 1 Harapan</span>
-      <span>Panel Admin Back Office (Frontend Preview)</span>
+      <span>Panel Admin Back Office</span>
     </footer>
 
   </div>
@@ -170,47 +372,47 @@ include '../../../includes/header.php';
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
       </div>
 
-      <form id="userForm">
+      <form id="userForm" method="POST" action="tambah_user.php" data-create-action="tambah_user.php" data-edit-action="edit_user.php">
         <div class="modal-body">
-          <input type="hidden" id="userId">
+          <input type="hidden" id="userId" name="user_id">
+          <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(generate_csrf_token()); ?>">
 
           <div class="mb-3">
             <label for="userName" class="form-label fw-semibold small">Nama Lengkap</label>
-            <input type="text" class="form-control" id="userName" placeholder="Masukkan nama lengkap" required>
+            <input type="text" class="form-control" id="userName" name="nama_lengkap" placeholder="Masukkan nama lengkap" required>
           </div>
 
           <div class="mb-3">
             <label for="userUsername" class="form-label fw-semibold small">Username</label>
-            <input type="text" class="form-control" id="userUsername" placeholder="Masukkan username" required>
+            <input type="text" class="form-control" id="userUsername" name="username" placeholder="Masukkan username" required>
           </div>
 
           <div class="mb-3" id="passwordField">
             <label for="userPassword" class="form-label fw-semibold small">Password</label>
-            <input type="password" class="form-control" id="userPassword" placeholder="Masukkan password" minlength="8">
+            <input type="password" class="form-control" id="userPassword" name="password" placeholder="Masukkan password" minlength="8">
             <small class="text-sage-muted">Minimal 8 karakter untuk akun baru.</small>
           </div>
 
           <div class="mb-3">
             <label for="userRole" class="form-label fw-semibold small">Role Pengguna</label>
-            <select class="form-select" id="userRole" required>
+            <select class="form-select" id="userRole" name="role" required>
               <option value="">Pilih role</option>
               <option value="admin">Admin</option>
               <option value="kasir">Kasir</option>
             </select>
           </div>
 
-          <div class="alert alert-info small mb-0">
-            <i class="bi bi-info-circle me-1"></i>
-            Form ini masih berupa simulasi tampilan dan belum menyimpan data ke database.
-          </div>
         </div>
 
         <div class="modal-footer">
-          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
-          <button type="submit" class="btn btn-sage btn-sm">
-            <i class="bi bi-check-lg me-1"></i>Simpan Pengguna
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">
+          Batal
           </button>
-        </div>
+
+        <button type="submit" class="btn btn-sage btn-sm">
+        <i class="bi bi-check-lg me-1"></i>Simpan Pengguna
+    </button>
+</div>
       </form>
 
     </div>
@@ -260,22 +462,39 @@ include '../../../includes/header.php';
       </div>
 
       <div class="modal-body">
-        <input type="hidden" id="deleteUserId">
-        <p class="mb-1">Apakah kamu yakin ingin menghapus akun ini?</p>
-        <p class="fw-semibold mb-0" id="deleteUserName"></p>
-        <small class="text-danger">Tindakan ini tidak dapat dibatalkan.</small>
+        <form id="deleteUserForm" method="POST" action="hapus_user.php">
+
+          <input type="hidden" id="deleteUserId" name="user_id">
+
+          <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(generate_csrf_token()); ?>">
+
+          <p class="mb-1">Apakah kamu yakin ingin menghapus akun ini?</p>
+          <p class="fw-semibold mb-0" id="deleteUserName"></p>
+          <small class="text-danger">Tindakan ini tidak dapat dibatalkan.</small>
+
+        </form>
       </div>
 
       <div class="modal-footer">
-        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
-        <button type="button" class="btn btn-danger btn-sm" id="confirmDeleteBtn">Ya, Hapus</button>
-      </div>
+    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">
+        Batal
+    </button>
+
+    <button
+        type="submit"
+        form="deleteUserForm"
+        class="btn btn-danger btn-sm"
+        id="confirmDeleteBtn"
+    >
+        <i class="bi bi-trash me-1"></i>Ya, Hapus
+    </button>
+</div>
     </div>
   </div>
 </div>
 
 <!-- Toast Notification -->
-<div class="toast-container position-fixed bottom-0 end-0 p-3">
+<div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1090;">
   <div class="toast" id="userToast" role="alert" aria-live="assertive" aria-atomic="true">
     <div class="toast-header">
       <i class="bi bi-info-circle text-sage me-2"></i>
@@ -400,6 +619,7 @@ include '../../../includes/header.php';
 
   function resetUserForm() {
     document.getElementById('userForm').reset();
+    document.getElementById('userForm').action = 'tambah_user.php';
     document.getElementById('userId').value = '';
     document.getElementById('userModalLabel').innerHTML =
       '<i class="bi bi-person-plus me-2 text-sage"></i>Tambah Pengguna';
@@ -414,14 +634,18 @@ include '../../../includes/header.php';
     if (!button) return;
 
     const id = Number(button.dataset.id);
-    const user = users.find(item => item.id === id);
-    if (!user) return;
+const action = button.dataset.action;
 
-    const action = button.dataset.action;
+const user = {
+    id: id,
+    name: button.dataset.name,
+    username: button.dataset.username,
+    role: button.dataset.role
+};
 
     if (action === 'edit') {
       resetUserForm();
-
+      document.getElementById('userForm').action = 'edit_user.php';
       document.getElementById('userId').value = user.id;
       document.getElementById('userName').value = user.name;
       document.getElementById('userUsername').value = user.username;
@@ -453,58 +677,6 @@ include '../../../includes/header.php';
     }
   });
 
-  document.getElementById('userForm').addEventListener('submit', function (event) {
-    event.preventDefault();
-
-    if (!this.checkValidity()) {
-      this.reportValidity();
-      return;
-    }
-
-    const id = Number(document.getElementById('userId').value);
-    const name = document.getElementById('userName').value.trim();
-    const username = document.getElementById('userUsername').value.trim();
-    const role = document.getElementById('userRole').value;
-
-    const duplicate = users.some(user =>
-      user.username.toLowerCase() === username.toLowerCase() && user.id !== id
-    );
-
-    if (duplicate) {
-      showMessage('Username sudah digunakan. Silakan pilih username lain.');
-      return;
-    }
-
-    if (id) {
-      const user = users.find(item => item.id === id);
-      if (!user) return;
-
-      user.name = name;
-      user.username = username;
-      user.role = role;
-
-      showMessage('Data pengguna berhasil diperbarui (simulasi).');
-    } else {
-      users.push({
-        id: nextId++,
-        name,
-        username,
-        role,
-        date: new Date().toLocaleDateString('id-ID', {
-          day: '2-digit',
-          month: 'short',
-          year: 'numeric'
-        })
-      });
-
-      showMessage('Pengguna berhasil ditambahkan (simulasi).');
-    }
-
-    userModal.hide();
-    resetUserForm();
-    renderUsers();
-  });
-
   document.getElementById('resetPasswordForm').addEventListener('submit', function (event) {
     event.preventDefault();
 
@@ -519,30 +691,13 @@ include '../../../includes/header.php';
     showMessage('Simulasi reset password berhasil. Belum ada perubahan database.');
   });
 
-  document.getElementById('confirmDeleteBtn').addEventListener('click', function () {
-    const id = Number(document.getElementById('deleteUserId').value);
-    const user = users.find(item => item.id === id);
+  //pencarian filter akan dihubungkan kembali setelah menggunakan database
 
-    if (!user) return;
-
-    if (user.role === 'admin' && users.filter(item => item.role === 'admin').length === 1) {
-      showMessage('Tidak dapat menghapus satu-satunya akun Admin.');
-      deleteModal.hide();
-      return;
-    }
-
-    users = users.filter(item => item.id !== id);
-
-    deleteModal.hide();
-    renderUsers();
-
-    showMessage('Pengguna berhasil dihapus (simulasi).');
-  });
-
-  searchInput.addEventListener('input', renderUsers);
-  roleFilter.addEventListener('change', renderUsers);
-
-  renderUsers();
+  //renderUsers();
+  console.log('Pesan dari PHP:', <?= json_encode($userMessage); ?>);
+  <?php if ($userMessage !== ''): ?>
+    showMessage(<?= json_encode($userMessage); ?>);
+<?php endif; ?>
 })();
 </script>
 
