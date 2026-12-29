@@ -1,10 +1,215 @@
 <?php
 require_once '../../../includes/auth_check.php';
 require_role('admin');
+require_once '../../../config/database.php';
+require_once '../../../includes/csrf.php';
+require_once '../../../includes/upload.php';
+
+$csrfToken = generate_csrf_token();
+
+//Pesan flash dari redirect
+$successMsg = $_SESSION['flash_success'] ?? null;
+$errorMsg = $_SESSION['flash_error'] ?? null;
+unset($_SESSION['flash_success'], $_SESSION['flash_error']);
+
+//Redirect ke halaman ini sambil bawa filter yang sedang aktif
+function redirect_back(): void
+{
+  $params = [];
+  if (!empty($_GET['q'])) $params['q'] = $_GET['q'];
+  if (!empty($_GET['status'])) $params['status'] = $_GET['status'];
+  if (!empty($_GET['page'])) $params['page'] = $_GET['page'];
+  $qs = http_build_query($params);
+  header('Location: index.php?' . ($qs ? '?' . $qs : ''));
+  exit;
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+  $token = $_POST['csrf_token'] ?? '';
+  if (!verify_csrf_token($token)) {
+    $_SESSION['flash_error'] = 'Token CSRF tidak valid. Silakan muat ulang halaman.';
+    redirect_back();
+  }
+
+  $aksi = $_POST['aksi'] ?? '';
+
+  //HAPUS
+  if ($aksi === 'hapus') {
+    $id = (int)($_POST['id_kategori'] ?? 0);
+
+    $stmt = $pdo->prepare("SELECT gambar FROM kategori WHERE id_kategori = :id");
+    $stmt->execute([':id' => $id]);
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    try {
+      $stmt = $pdo->prepare("DELETE FROM kategori WHERE id_kategori = :id");
+      $stmt->execute([':id' => $id]);
+
+      if ($row && !empty($row['gambar'])) {
+        delete_uploaded_file($row['gambar'], 'kategori');
+      }
+
+      $_SESSION['flash_success'] = 'Kategori berhasil dihapus.';
+    } catch (PDOException $e) {
+      //Error 23000 = pelanggaran constraint (FK produk masih merujuk kategori ini)
+      $_SESSION['flash_error'] = $e->getCode() === '23000' ? 'Kategori tidak dapat dihapus. Pastikan tidak ada produk yang terkait.' : 'Terjadi kesalahan saat menghapus kategori.';
+    }
+
+    redirect_back();
+  }
+
+  //Edit atau Tambah
+  if ($aksi === 'simpan') {
+    $id = (int)($_POST['id_kategori'] ?? 0);
+    $kodeKategori = strtoupper(trim($_POST['kode_kategori'] ?? ''));
+    $namaKategori = trim($_POST['nama_kategori'] ?? '');
+    $deskripsi = trim($_POST['deskripsi'] ?? '');
+    $status = in_array($_POST['status'] ?? '', ['Aktif', 'Nonaktif'], true) ? $_POST['status'] : 'Aktif';
+
+    if ($kodeKategori === '' || $namaKategori === '' || $deskripsi === '') {
+      $_SESSION['flash_error'] = 'Semua field harus diisi.';
+      redirect_back();
+    }
+
+    $uploadResult = upload_file($_FILES['gambar'] ?? [], 'kategori');
+    if (!$uploadResult['success']) {
+      $_SESSION['flash_error'] = $uploadResult['error'];
+      redirect_back();
+    }
+    $namaFileGambarBaru = $uploadResult['filename']; //null kalo ga upload file baru
+
+    try {
+      if ($id > 0) {
+        //Mode edit
+        if ($namaFileGambarBaru !== null) {
+          $stmt = $pdo->prepare("SELECT gambar FROM kategori WHERE id_kategori = :id");
+          $stmt->execute([':id' => $id]);
+          $old = $stmt->fetch(PDO::FETCH_ASSOC);
+
+          $stmt = $pdo->prepare(
+            "UPDATE kategori SET kode_kategori = :kode, nama_kategori = :nama, deskripsi = :deskripsi, status = :status, gambar = :gambar WHERE id_kategori = :id"
+          );
+          $stmt->execute([
+            ':kode' => $kodeKategori,
+            ':nama' => $namaKategori,
+            ':deskripsi' => $deskripsi,
+            ':status' => $status,
+            ':gambar' => $namaFileGambarBaru,
+            ':id' => $id,
+          ]);
+
+          if ($old && !empty($old['gambar'])) {
+            delete_uploaded_file($old['gambar'], 'kategori');
+          }
+        } else {
+          $stmt = $pdo->prepare(
+            "UPDATE kategori SET kode_kategori = :kode, nama_kategori = :nama, deskripsi = :deskripsi, status = :status WHERE id_kategori = :id"
+          );
+          $stmt->execute([
+            ':kode' => $kodeKategori,
+            ':nama' => $namaKategori,
+            ':deskripsi' => $deskripsi,
+            ':status' => $status,
+            ':id' => $id,
+          ]);
+        }
+
+        $_SESSION['flash_success'] = "Kategori \"$namaKategori\" berhasil diperbarui.";
+      } else {
+        //Mode tambah
+        $stmt = $pdo->prepare(
+          "INSERT INTO kategori (kode_kategori, nama_kategori, deskripsi, status, gambar) VALUES (:kode, :nama, :deskripsi, :status, :gambar)"
+        );
+        $stmt->execute([
+          ':kode' => $kodeKategori,
+          ':nama' => $namaKategori,
+          ':deskripsi' => $deskripsi,
+          ':status' => $status,
+          ':gambar' => $namaFileGambarBaru,
+        ]);
+
+        $_SESSION['flash_success'] = "Kategori \"$namaKategori\" berhasil ditambahkan.";
+      }
+    } catch (PDOException $e) {
+      if ($namaFileGambarBaru !== null) {
+        delete_uploaded_file($namaFileGambarBaru, 'kategori'); //rollback file yang kadung ke upload
+      }
+      $_SESSION['flash_error'] = $e->getCode() === '23000' ? 'Kode atau nama kategori sudah dipakai.' : 'Terjadi kesalahan saat menyimpan kategori.';
+    }
+
+    redirect_back();
+  }
+}
+
+//Ambil data untuk tampilan (get)
+$search = trim($_GET['q'] ?? '');
+$statusFilter = in_array($_GET['status'] ?? '', ['Aktif', 'Nonaktif'], true) ? $_GET['status'] : '';
+$page = max(1, (int)($_GET['page'] ?? 1));
+$perPage = 5;
+
+$where = [];
+$params = [];
+
+if ($search !== '') {
+  $where[] = "(k.kode_kategori LIKE :search OR k.nama_kategori LIKE :search OR k.deskripsi LIKE :search)";
+  $params[':search'] = "%$search%";
+}
+
+if ($statusFilter !== '') {
+  $where[] = "k.status = :status";
+  $params[':status'] = $statusFilter;
+}
+$whereSql = $where ? 'WHERE ' . implode(' AND ', $where) : '';
+
+//Total data (hitung halaman)
+$stmt = $pdo->prepare("SELECT COUNT(*) FROM kategori k $whereSql");
+$stmt->execute($params);
+$totalData = (int)$stmt->fetchColumn();
+$totalPages = max(1, (int)ceil($totalData / $perPage));
+if ($page > $totalPages) $page = $totalPages;
+$offset = ($page - 1) * $perPage;
+
+//Data kategori halaman ini + jumlah produk per kategori
+$stmt = $pdo->prepare(
+  "SELECT k.id_kategori, k.kode_kategori, k.nama_kategori, k.deskripsi, k.status, k.gambar, COUNT(p.id_produk) AS jumlah_produk FROM kategori k LEFT JOIN produk p ON p.id_kategori = k.id_kategori $whereSql GROUP BY k.id_kategori ORDER BY k.nama_kategori ASC LIMIT :limit OFFSET :offset"
+);
+foreach ($params as $key => $val) {
+  $stmt->bindValue($key, $val);
+}
+$stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
+$stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+$stmt->execute();
+$kategoriList = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+//Daftar produk per kategori (isi modal Detail)
+$produkByKategori = [];
+if ($kategoriList) {
+  $ids = array_column($kategoriList, 'id_kategori');
+  $in = implode(',', array_fill(0, count($ids), '?'));
+  $stmt = $pdo->prepare(
+    "SELECT id_kategori, nama_produk, harga, stok FROM produk WHERE id_kategori IN ($in) ORDER BY nama_produk ASC"
+  );
+  $stmt->execute($ids);
+  foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $p) {
+    $produkByKategori[$p['id_kategori']][] = $p;
+  }
+}
+
+//Ringkasan total (di luar filter, buat teks summary atas)
+$totalKategori = (int)$pdo->query("SELECT COUNT(*) FROM kategori")->fetchColumn();
+$totalAktif = (int)$pdo->query("SELECT COUNT(*) FROM kategori WHERE status = 'Aktif'")->fetchColumn();
+
+function build_page_url(int $p): string
+{
+  $params = $_GET;
+  $params['page'] = $p;
+  return 'index.php?' . http_build_query($params);
+}
 ?>
 
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -17,17 +222,18 @@ require_role('admin');
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <link href="../../../assets/css/css.css" rel="stylesheet">
 </head>
+
 <body class="role-admin">
   <div class="app-wrapper">
-    
-  <?php include '../../../includes/sidebar.php'; ?>
+
+    <?php include '../../../includes/sidebar.php'; ?>
 
     <div class="app-main">
       <?php
-$breadcrumbParent = 'Master Data';
-$pageTitle = 'Manajemen Kategori';
-include '../../../includes/header.php';
-?>
+      $breadcrumbParent = 'Master Data';
+      $pageTitle = 'Manajemen Kategori';
+      include '../../../includes/header.php';
+      ?>
 
       <main class="app-content">
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
@@ -183,4 +389,5 @@ include '../../../includes/header.php';
   <script src="../../../assets/js/app.js"></script>
   <script src="../../../assets/js/admin-kategori.js"></script>
 </body>
+
 </html>
