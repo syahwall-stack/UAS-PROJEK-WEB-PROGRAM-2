@@ -506,221 +506,109 @@ $totalKasir = (int) $stats['total_kasir'];
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="../../../assets/js/app.js"></script>
 
-  <script>
-    (function() {
-      'use strict';
+  
+<script>
+(function () {
+    'use strict';
 
-      let users = [{
-          id: 1,
-          name: 'Budi Santoso',
-          username: 'admin01',
-          role: 'admin',
-          date: '01 Des 2026'
-        },
-        {
-          id: 2,
-          name: 'Andi Pratama',
-          username: 'kasir01',
-          role: 'kasir',
-          date: '02 Des 2026'
-        },
-        {
-          id: 3,
-          name: 'Siti Rahmawati',
-          username: 'kasir02',
-          role: 'kasir',
-          date: '03 Des 2026'
-        },
-        {
-          id: 4,
-          name: 'Dewi Lestari',
-          username: 'kasir03',
-          role: 'kasir',
-          date: '04 Des 2026'
-        }
-      ];
+    const tableBody = document.getElementById('userTableBody');
 
-      let nextId = 5;
+    const userModal = bootstrap.Modal.getOrCreateInstance(
+        document.getElementById('userModal')
+    );
 
-      const tableBody = document.getElementById('userTableBody');
-      const searchInput = document.getElementById('searchUser');
-      const roleFilter = document.getElementById('filterRole');
+    const deleteModal = bootstrap.Modal.getOrCreateInstance(
+        document.getElementById('deleteUserModal')
+    );
 
-      const userModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('userModal'));
-      const resetModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('resetPasswordModal'));
-      const deleteModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('deleteUserModal'));
-
-      function showMessage(message) {
+    // Menampilkan notifikasi
+    function showMessage(message) {
         document.getElementById('userToastMessage').textContent = message;
-        bootstrap.Toast.getOrCreateInstance(document.getElementById('userToast')).show();
-      }
 
-      function updateStatistics() {
-        document.getElementById('totalUsers').textContent = users.length;
-        document.getElementById('totalAdmin').textContent = users.filter(user => user.role === 'admin').length;
-        document.getElementById('totalKasir').textContent = users.filter(user => user.role === 'kasir').length;
-      }
+        bootstrap.Toast.getOrCreateInstance(
+            document.getElementById('userToast')
+        ).show();
+    }
 
-      function renderUsers() {
-        const keyword = searchInput.value.toLowerCase().trim();
-        const selectedRole = roleFilter.value;
+    // Mengosongkan form tambah pengguna
+    function resetUserForm() {
+        const form = document.getElementById('userForm');
 
-        const filteredUsers = users.filter(user => {
-          const matchesKeyword =
-            user.name.toLowerCase().includes(keyword) ||
-            user.username.toLowerCase().includes(keyword);
+        form.reset();
+        form.action = form.dataset.createAction;
 
-          const matchesRole = !selectedRole || user.role === selectedRole;
-
-          return matchesKeyword && matchesRole;
-        });
-
-        tableBody.innerHTML = '';
-
-        if (filteredUsers.length === 0) {
-          tableBody.innerHTML = `
-        <tr>
-          <td colspan="6" class="text-center py-4 text-sage-muted">
-            <i class="bi bi-search fs-4 d-block mb-2"></i>
-            Tidak ada pengguna yang ditemukan.
-          </td>
-        </tr>
-      `;
-        } else {
-          filteredUsers.forEach((user, index) => {
-            const roleBadge = user.role === 'admin' ?
-              '<span class="badge bg-primary-subtle text-primary">Admin</span>' :
-              '<span class="badge bg-success-subtle text-success">Kasir</span>';
-
-            const row = document.createElement('tr');
-
-            row.innerHTML = `
-          <td>${index + 1}</td>
-          <td class="fw-semibold">${escapeHTML(user.name)}</td>
-          <td>${escapeHTML(user.username)}</td>
-          <td>${roleBadge}</td>
-          <td>${escapeHTML(user.date)}</td>
-          <td class="text-end">
-            <div class="d-inline-flex gap-1">
-              <button class="btn btn-outline-sage btn-sm" title="Edit"
-                data-action="edit" data-id="${user.id}">
-                <i class="bi bi-pencil-square"></i>
-              </button>
-              <button class="btn btn-outline-sage btn-sm" title="Reset Password"
-                data-action="reset" data-id="${user.id}">
-                <i class="bi bi-key"></i>
-              </button>
-              <button class="btn btn-outline-danger btn-sm" title="Hapus"
-                data-action="delete" data-id="${user.id}">
-                <i class="bi bi-trash"></i>
-              </button>
-            </div>
-          </td>
-        `;
-
-            tableBody.appendChild(row);
-          });
-        }
-
-        document.getElementById('userTableInfo').textContent =
-          `Menampilkan ${filteredUsers.length} dari ${users.length} pengguna`;
-
-        updateStatistics();
-      }
-
-      function escapeHTML(value) {
-        return String(value).replace(/[&<>"']/g, char => ({
-          '&': '&amp;',
-          '<': '&lt;',
-          '>': '&gt;',
-          '"': '&quot;',
-          "'": '&#039;'
-        })[char]);
-      }
-
-      function resetUserForm() {
-        document.getElementById('userForm').reset();
-        document.getElementById('userForm').action = 'tambah_user.php';
         document.getElementById('userId').value = '';
+
         document.getElementById('userModalLabel').innerHTML =
-          '<i class="bi bi-person-plus me-2 text-sage"></i>Tambah Pengguna';
+            '<i class="bi bi-person-plus me-2 text-sage"></i>Tambah Pengguna';
+
         document.getElementById('passwordField').classList.remove('d-none');
         document.getElementById('userPassword').required = true;
-      }
+    }
 
-      document.getElementById('addUserBtn').addEventListener('click', resetUserForm);
+    // Tombol tambah pengguna
+    document.getElementById('addUserBtn').addEventListener(
+        'click',
+        resetUserForm
+    );
 
-      tableBody.addEventListener('click', function(event) {
+    // Tombol edit dan hapus pengguna
+    tableBody.addEventListener('click', function (event) {
         const button = event.target.closest('button[data-action]');
+
         if (!button) return;
 
-        const id = Number(button.dataset.id);
-        const action = button.dataset.action;
-
         const user = {
-          id: id,
-          name: button.dataset.name,
-          username: button.dataset.username,
-          role: button.dataset.role
+            id: button.dataset.id,
+            name: button.dataset.name,
+            username: button.dataset.username,
+            role: button.dataset.role
         };
 
+        const action = button.dataset.action;
+
+        // Edit pengguna
         if (action === 'edit') {
-          resetUserForm();
-          document.getElementById('userForm').action = 'edit_user.php';
-          document.getElementById('userId').value = user.id;
-          document.getElementById('userName').value = user.name;
-          document.getElementById('userUsername').value = user.username;
-          document.getElementById('userRole').value = user.role;
-          document.getElementById('userPassword').required = false;
-          document.getElementById('passwordField').classList.add('d-none');
+            resetUserForm();
 
-          document.getElementById('userModalLabel').innerHTML =
-            '<i class="bi bi-pencil-square me-2 text-sage"></i>Edit Pengguna';
+            const form = document.getElementById('userForm');
+            form.action = form.dataset.editAction;
 
-          userModal.show();
+            document.getElementById('userId').value = user.id;
+            document.getElementById('userName').value = user.name;
+            document.getElementById('userUsername').value = user.username;
+            document.getElementById('userRole').value = user.role;
+
+            document.getElementById('userPassword').required = false;
+            document.getElementById('passwordField').classList.add('d-none');
+
+            document.getElementById('userModalLabel').innerHTML =
+                '<i class="bi bi-pencil-square me-2 text-sage"></i>Edit Pengguna';
+
+            userModal.show();
         }
 
-        if (action === 'reset') {
-          document.getElementById('resetUserId').value = user.id;
-          document.getElementById('resetUserInfo').textContent =
-            `Reset password untuk ${user.name} (@${user.username}).`;
-
-          document.getElementById('resetPasswordForm').reset();
-          resetModal.show();
-        }
-
+        // Hapus pengguna
         if (action === 'delete') {
-          document.getElementById('deleteUserId').value = user.id;
-          document.getElementById('deleteUserName').textContent =
-            `${user.name} (@${user.username})`;
+            document.getElementById('deleteUserId').value = user.id;
 
-          deleteModal.show();
+            document.getElementById('deleteUserName').textContent =
+                `${user.name} (@${user.username})`;
+
+            deleteModal.show();
         }
-      });
+    });
 
-      document.getElementById('resetPasswordForm').addEventListener('submit', function(event) {
-        event.preventDefault();
+    // Menampilkan notifikasi dari PHP
+    <?php if ($userMessage !== ''): ?>
+        showMessage(<?= json_encode(
+            $userMessage,
+            JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP
+        ); ?>);
+    <?php endif; ?>
 
-        if (!this.checkValidity()) {
-          this.reportValidity();
-          return;
-        }
-
-        resetModal.hide();
-        this.reset();
-
-        showMessage('Simulasi reset password berhasil. Belum ada perubahan database.');
-      });
-
-      //pencarian filter akan dihubungkan kembali setelah menggunakan database
-
-      //renderUsers();
-      console.log('Pesan dari PHP:', <?= json_encode($userMessage); ?>);
-      <?php if ($userMessage !== ''): ?>
-        showMessage(<?= json_encode($userMessage); ?>);
-      <?php endif; ?>
-    })();
-  </script>
+})();
+</script>
 
 </body>
 
