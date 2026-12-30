@@ -5,6 +5,7 @@ require_role('admin');
 
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -27,10 +28,10 @@ require_role('admin');
     <div class="app-main">
 
       <?php
-$breadcrumbParent = 'Admin';
-$pageTitle = 'Dashboard';
-include '../../includes/header.php';
-?>
+      $breadcrumbParent = 'Admin';
+      $pageTitle = 'Dashboard';
+      include '../../includes/header.php';
+      ?>
 
       <!-- Main Content -->
       <main class="app-content">
@@ -223,4 +224,5 @@ include '../../includes/header.php';
   <script src="../../assets/js/app.js"></script>
   <script src="../../assets/js/admin-dashboard.js"></script>
 </body>
+
 </html>

@@ -293,11 +293,6 @@ function build_page_url(int $p): string
             </nav>
           </div>
         </section>
-
-        <div class="preview-banner mt-3">
-          <i class="bi bi-info-circle-fill text-sage me-1"></i>
-          <strong>Mode Preview Frontend:</strong> Perubahan kategori hanya berlaku sementara pada tampilan browser (tidak tersimpan ke database).
-        </div>
       </main>
 
       <footer class="app-footer d-flex flex-column flex-sm-row justify-content-between gap-2">

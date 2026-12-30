@@ -1,4 +1,3 @@
-
 <?php
 $footerRole = $footerRole ?? 'Admin Back Office (Frontend Preview)';
 ?>

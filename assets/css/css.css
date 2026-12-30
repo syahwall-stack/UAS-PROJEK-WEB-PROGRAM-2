@@ -77,7 +77,12 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-h1, h2, h3, h4, h5, h6 {
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
   color: var(--sage-text);
   font-weight: 700;
   letter-spacing: -0.015em;
@@ -995,7 +1000,7 @@ body.role-kasir .app-topbar {
 }
 
 .pos-qty-control input[type=number] {
-    appearance: textfield;
+  appearance: textfield;
   -moz-appearance: textfield;
 }
 
@@ -1162,6 +1167,7 @@ body.role-kasir .app-topbar {
    ========================================================================== */
 
 @media print {
+
   .app-sidebar,
   .app-topbar,
   .app-footer,

@@ -36,7 +36,6 @@ if (
     !in_array($role, ['admin', 'kasir'], true)
 ) {
     $_SESSION['user_message'] = 'Data pengguna tidak valid.';
-
 } else {
 
     // Memastikan pengguna yang akan diedit tersedia
@@ -50,7 +49,6 @@ if (
 
     if (!$checkUser->fetch()) {
         $_SESSION['user_message'] = 'Pengguna tidak ditemukan.';
-
     } else {
 
         // Memeriksa username milik pengguna lain
@@ -66,7 +64,6 @@ if (
 
         if ($checkUsername->fetch()) {
             $_SESSION['user_message'] = 'Username sudah digunakan pengguna lain.';
-
         } else {
 
             // Memperbarui data pengguna

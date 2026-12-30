@@ -1,4 +1,3 @@
-
 <?php
 // Mengambil lokasi folder utama proyek secara otomatis.
 $projectRoot = str_replace('\\', '/', realpath(__DIR__ . '/..'));
@@ -25,7 +24,7 @@ $currentPath = str_replace('\\', '/', $_SERVER['PHP_SELF']);
 
 // Menentukan halaman aktif
 $isDashboard = $currentPage === 'index.php'
-    && strpos($currentPath, '/modules/dashboard/') !== false;
+  && strpos($currentPath, '/modules/dashboard/') !== false;
 
 $isMaster = strpos($currentPath, '/modules/master/') !== false;
 
@@ -46,21 +45,21 @@ $isTransaksi = strpos($currentPath, '/modules/transaksi/') !== false;
     <p class="sidebar-section-label">Utama</p>
 
     <a href="<?= $dashboardUrl ?>"
-   class="sidebar-link <?= $isDashboard ? 'active' : '' ?>"
-   title="Dashboard Admin">
+      class="sidebar-link <?= $isDashboard ? 'active' : '' ?>"
+      title="Dashboard Admin">
       <i class="bi bi-speedometer2"></i>
       <span class="sidebar-text">Dashboard Admin</span>
     </a>
 
     <p class="sidebar-section-label mt-2">Master Data</p>
 
-    <a class="sidebar-link sidebar-dropdown-toggle <?=  $isMaster ? 'active' : '' ?>"
-       data-bs-toggle="collapse"
-       href="#adminMasterMenu"
-       role="button"
-       aria-expanded="true"
-       aria-controls="adminMasterMenu"
-       title="Master Data">
+    <a class="sidebar-link sidebar-dropdown-toggle <?= $isMaster ? 'active' : '' ?>"
+      data-bs-toggle="collapse"
+      href="#adminMasterMenu"
+      role="button"
+      aria-expanded="true"
+      aria-controls="adminMasterMenu"
+      title="Master Data">
       <i class="bi bi-database"></i>
       <span class="sidebar-text">Master Data</span>
       <i class="bi bi-chevron-down ms-auto small sidebar-caret"></i>
@@ -91,7 +90,7 @@ $isTransaksi = strpos($currentPath, '/modules/transaksi/') !== false;
     <p class="sidebar-section-label mt-2">Operasional</p>
 
     <a href="<?= $transaksiUrl ?>"
-   class="sidebar-link <?= $isTransaksi ? 'active' : '' ?>">
+      class="sidebar-link <?= $isTransaksi ? 'active' : '' ?>">
       <i class="bi bi-receipt"></i>
       <span class="sidebar-text">Riwayat Transaksi</span>
     </a>
@@ -115,9 +114,9 @@ $isTransaksi = strpos($currentPath, '/modules/transaksi/') !== false;
 
 <!-- Mobile Sidebar -->
 <div class="offcanvas offcanvas-start"
-     tabindex="-1"
-     id="mobileSidebar"
-     aria-labelledby="mobileSidebarLabel">
+  tabindex="-1"
+  id="mobileSidebar"
+  aria-labelledby="mobileSidebarLabel">
 
   <div class="offcanvas-header border-bottom">
     <div class="d-flex align-items-center gap-2">
@@ -132,9 +131,9 @@ $isTransaksi = strpos($currentPath, '/modules/transaksi/') !== false;
     </div>
 
     <button type="button"
-            class="btn-close"
-            data-bs-dismiss="offcanvas"
-            aria-label="Tutup"></button>
+      class="btn-close"
+      data-bs-dismiss="offcanvas"
+      aria-label="Tutup"></button>
   </div>
 
   <div class="offcanvas-body d-flex flex-column justify-content-between p-3">
@@ -142,7 +141,7 @@ $isTransaksi = strpos($currentPath, '/modules/transaksi/') !== false;
       <p class="sidebar-section-label">Utama</p>
 
       <a href="<?= $dashboardUrl ?>"
-   class="sidebar-link <?= $isDashboard ? 'active' : '' ?>">
+        class="sidebar-link <?= $isDashboard ? 'active' : '' ?>">
         <i class="bi bi-speedometer2"></i>
         <span>Dashboard Admin</span>
       </a>
@@ -172,7 +171,7 @@ $isTransaksi = strpos($currentPath, '/modules/transaksi/') !== false;
       <p class="sidebar-section-label mt-2">Operasional</p>
 
       <a href="<?= $transaksiUrl ?>"
-   class="sidebar-link <?= $isTransaksi ? 'active' : '' ?>">
+        class="sidebar-link <?= $isTransaksi ? 'active' : '' ?>">
         <i class="bi bi-receipt"></i><span>Riwayat Transaksi</span>
       </a>
     </nav>

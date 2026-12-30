@@ -5,6 +5,7 @@ require_role('admin');
 
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -17,17 +18,18 @@ require_role('admin');
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <link href="../../../assets/css/css.css" rel="stylesheet">
 </head>
+
 <body class="role-admin">
   <div class="app-wrapper">
-    
-  <?php include '../../../includes/sidebar.php'; ?>
+
+    <?php include '../../../includes/sidebar.php'; ?>
 
     <div class="app-main">
       <?php
-$breadcrumbParent = 'Master Data';
-$pageTitle = 'Manajemen Anggota';
-include '../../../includes/header.php';
-?>
+      $breadcrumbParent = 'Master Data';
+      $pageTitle = 'Manajemen Anggota';
+      include '../../../includes/header.php';
+      ?>
 
       <main class="app-content">
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
@@ -208,4 +210,5 @@ include '../../../includes/header.php';
   <script src="../../../assets/js/app.js"></script>
   <script src="../../../assets/js/admin-anggota.js"></script>
 </body>
+
 </html>

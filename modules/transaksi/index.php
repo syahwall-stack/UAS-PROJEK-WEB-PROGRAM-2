@@ -1,6 +1,6 @@
-
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -17,286 +17,287 @@
 </head>
 
 <body class="role-admin">
-<div class="app-wrapper">
+  <div class="app-wrapper">
 
-  <?php include '../../includes/sidebar.php'; ?>
+    <?php include '../../includes/sidebar.php'; ?>
 
-  <!-- MAIN CONTENT -->
-  <div class="app-main">
+    <!-- MAIN CONTENT -->
+    <div class="app-main">
 
-    <!-- TOPBAR -->
-    <?php
-$breadcrumbParent = 'Operasional';
-$pageTitle = 'Riwayat Transaksi';
-include '../../includes/header.php';
-?>
+      <!-- TOPBAR -->
+      <?php
+      $breadcrumbParent = 'Operasional';
+      $pageTitle = 'Riwayat Transaksi';
+      include '../../includes/header.php';
+      ?>
 
-    <!-- PAGE CONTENT -->
-    <main class="app-content">
+      <!-- PAGE CONTENT -->
+      <main class="app-content">
 
-      <div class="mb-4">
-        <h4 class="fw-bold mb-1">Riwayat Transaksi</h4>
-        <p class="text-secondary mb-0">
-          Pantau dan kelola seluruh transaksi penjualan koperasi.
-        </p>
-      </div>
-
-      <!-- SUMMARY -->
-      <div class="row g-3 mb-4">
-
-        <div class="col-md-4">
-          <div class="stat-card">
-            <div class="stat-card__label">Total Transaksi</div>
-            <div class="stat-card__value" id="totalTransaksi">0</div>
-            <div class="stat-card__meta">Seluruh transaksi tercatat</div>
-            <div class="stat-card__icon">
-              <i class="bi bi-receipt"></i>
-            </div>
-          </div>
+        <div class="mb-4">
+          <h4 class="fw-bold mb-1">Riwayat Transaksi</h4>
+          <p class="text-secondary mb-0">
+            Pantau dan kelola seluruh transaksi penjualan koperasi.
+          </p>
         </div>
 
-        <div class="col-md-4">
-          <div class="stat-card">
-            <div class="stat-card__label">Transaksi Selesai</div>
-            <div class="stat-card__value" id="transaksiSelesai">0</div>
-            <div class="stat-card__meta">Transaksi berhasil</div>
-            <div class="stat-card__icon">
-              <i class="bi bi-check-circle"></i>
-            </div>
-          </div>
-        </div>
+        <!-- SUMMARY -->
+        <div class="row g-3 mb-4">
 
-        <div class="col-md-4">
-          <div class="stat-card stat-card--accent">
-            <div class="stat-card__label">Penjualan Hari Ini</div>
-            <div class="stat-card__value" id="penjualanHariIni">Rp0</div>
-            <div class="stat-card__meta">Total penjualan hari ini</div>
-            <div class="stat-card__icon">
-              <i class="bi bi-wallet2"></i>
-            </div>
-          </div>
-        </div>
-
-      </div>
-
-      <!-- TRANSACTION TABLE CARD -->
-      <div class="card sage-card">
-
-        <div class="card-header d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
-          <div>
-            <h5 class="fw-bold mb-1">Daftar Transaksi</h5>
-            <p class="text-secondary small mb-0">
-              Cari, filter, dan lihat detail transaksi.
-            </p>
-          </div>
-
-          <button type="button" class="btn btn-sage" id="btnExportTransaksi">
-            <i class="bi bi-download me-2"></i>Export Data
-          </button>
-        </div>
-
-        <div class="card-body">
-
-          <!-- FILTER -->
-          <div class="row g-3 mb-4">
-
-            <div class="col-lg-4 col-md-6">
-              <label for="adminSearchRiwayat" class="form-label">Cari Transaksi</label>
-              <div class="input-group">
-                <span class="input-group-text">
-                  <i class="bi bi-search"></i>
-                </span>
-                <input type="search"
-                       class="form-control"
-                       id="adminSearchRiwayat"
-                       placeholder="Cari kode atau nama pembeli...">
+          <div class="col-md-4">
+            <div class="stat-card">
+              <div class="stat-card__label">Total Transaksi</div>
+              <div class="stat-card__value" id="totalTransaksi">0</div>
+              <div class="stat-card__meta">Seluruh transaksi tercatat</div>
+              <div class="stat-card__icon">
+                <i class="bi bi-receipt"></i>
               </div>
             </div>
-
-            <div class="col-lg-2 col-md-6">
-              <label for="adminFilterTanggal" class="form-label">Tanggal</label>
-              <input type="date" class="form-control" id="adminFilterTanggal">
-            </div>
-
-            <div class="col-lg-2 col-md-6">
-              <label for="adminFilterKasir" class="form-label">Kasir</label>
-              <select class="form-select" id="adminFilterKasir">
-                <option value="">Semua Kasir</option>
-                <option value="Siti Rahmawati">Siti Rahmawati</option>
-                <option value="Andi Pratama">Andi Pratama</option>
-                <option value="Dewi Lestari">Dewi Lestari</option>
-              </select>
-            </div>
-
-            <div class="col-lg-2 col-md-6">
-              <label for="adminFilterMetode" class="form-label">Metode</label>
-              <select class="form-select" id="adminFilterMetode">
-                <option value="">Semua Metode</option>
-                <option value="Tunai">Tunai</option>
-                <option value="Non-tunai">Non-tunai</option>
-              </select>
-            </div>
-
-            <div class="col-lg-2 col-md-6">
-              <label for="adminFilterStatus" class="form-label">Status</label>
-              <select class="form-select" id="adminFilterStatus">
-                <option value="">Semua Status</option>
-                <option value="Selesai">Selesai</option>
-                <option value="Menunggu">Menunggu</option>
-                <option value="Dibatalkan">Dibatalkan</option>
-              </select>
-            </div>
-
-            <div class="col-12 d-flex justify-content-end">
-              <button type="button" class="btn btn-outline-sage btn-sm" id="resetFilterBtn">
-                <i class="bi bi-arrow-counterclockwise me-1"></i>Reset Filter
-              </button>
-            </div>
-
           </div>
 
-          <!-- TABLE -->
-          <div class="table-responsive">
-            <table class="table table-sage align-middle">
-              <thead>
-                <tr>
-                  <th>No. Transaksi</th>
-                  <th>Tanggal & Waktu</th>
-                  <th>Pembeli</th>
-                  <th>Kasir</th>
-                  <th>Metode</th>
-                  <th>Bukti</th>
-                  <th>Total</th>
-                  <th>Status</th>
-                  <th class="text-end">Aksi</th>
-                </tr>
-              </thead>
-
-              <tbody id="adminRiwayatBody">
-                <tr>
-                  <td colspan="9" class="text-center py-4 text-secondary">
-                    Memuat data transaksi...
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+          <div class="col-md-4">
+            <div class="stat-card">
+              <div class="stat-card__label">Transaksi Selesai</div>
+              <div class="stat-card__value" id="transaksiSelesai">0</div>
+              <div class="stat-card__meta">Transaksi berhasil</div>
+              <div class="stat-card__icon">
+                <i class="bi bi-check-circle"></i>
+              </div>
+            </div>
           </div>
 
-          <!-- PAGINATION -->
-          <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-3 mt-3">
-            <small class="text-secondary" id="paginationInfo">
-              Menampilkan 0 transaksi
-            </small>
-
-            <nav aria-label="Navigasi halaman transaksi">
-              <ul class="pagination pagination-sm mb-0" id="paginationList"></ul>
-            </nav>
+          <div class="col-md-4">
+            <div class="stat-card stat-card--accent">
+              <div class="stat-card__label">Penjualan Hari Ini</div>
+              <div class="stat-card__value" id="penjualanHariIni">Rp0</div>
+              <div class="stat-card__meta">Total penjualan hari ini</div>
+              <div class="stat-card__icon">
+                <i class="bi bi-wallet2"></i>
+              </div>
+            </div>
           </div>
 
         </div>
-      </div>
 
-    </main>
+        <!-- TRANSACTION TABLE CARD -->
+        <div class="card sage-card">
 
-    <!-- FOOTER -->
-    <footer class="app-footer d-flex flex-column flex-sm-row justify-content-between gap-2">
-      <span>Koperasi Sekolah Mandiri — SMA Negeri 1 Harapan</span>
-      <span>Panel Admin Back Office (Frontend Preview)</span>
-    </footer>
+          <div class="card-header d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+            <div>
+              <h5 class="fw-bold mb-1">Daftar Transaksi</h5>
+              <p class="text-secondary small mb-0">
+                Cari, filter, dan lihat detail transaksi.
+              </p>
+            </div>
 
-  </div>
-</div>
+            <button type="button" class="btn btn-sage" id="btnExportTransaksi">
+              <i class="bi bi-download me-2"></i>Export Data
+            </button>
+          </div>
 
-<!-- MODAL BUKTI PEMBAYARAN -->
-<div class="modal fade" id="paymentProofModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered modal-lg">
-    <div class="modal-content">
-      <div class="modal-header">
-        <div>
-          <h5 class="modal-title fw-bold">Bukti Pembayaran</h5>
-          <p class="small text-secondary mb-0" id="paymentProofModalSubtitle"></p>
+          <div class="card-body">
+
+            <!-- FILTER -->
+            <div class="row g-3 mb-4">
+
+              <div class="col-lg-4 col-md-6">
+                <label for="adminSearchRiwayat" class="form-label">Cari Transaksi</label>
+                <div class="input-group">
+                  <span class="input-group-text">
+                    <i class="bi bi-search"></i>
+                  </span>
+                  <input type="search"
+                    class="form-control"
+                    id="adminSearchRiwayat"
+                    placeholder="Cari kode atau nama pembeli...">
+                </div>
+              </div>
+
+              <div class="col-lg-2 col-md-6">
+                <label for="adminFilterTanggal" class="form-label">Tanggal</label>
+                <input type="date" class="form-control" id="adminFilterTanggal">
+              </div>
+
+              <div class="col-lg-2 col-md-6">
+                <label for="adminFilterKasir" class="form-label">Kasir</label>
+                <select class="form-select" id="adminFilterKasir">
+                  <option value="">Semua Kasir</option>
+                  <option value="Siti Rahmawati">Siti Rahmawati</option>
+                  <option value="Andi Pratama">Andi Pratama</option>
+                  <option value="Dewi Lestari">Dewi Lestari</option>
+                </select>
+              </div>
+
+              <div class="col-lg-2 col-md-6">
+                <label for="adminFilterMetode" class="form-label">Metode</label>
+                <select class="form-select" id="adminFilterMetode">
+                  <option value="">Semua Metode</option>
+                  <option value="Tunai">Tunai</option>
+                  <option value="Non-tunai">Non-tunai</option>
+                </select>
+              </div>
+
+              <div class="col-lg-2 col-md-6">
+                <label for="adminFilterStatus" class="form-label">Status</label>
+                <select class="form-select" id="adminFilterStatus">
+                  <option value="">Semua Status</option>
+                  <option value="Selesai">Selesai</option>
+                  <option value="Menunggu">Menunggu</option>
+                  <option value="Dibatalkan">Dibatalkan</option>
+                </select>
+              </div>
+
+              <div class="col-12 d-flex justify-content-end">
+                <button type="button" class="btn btn-outline-sage btn-sm" id="resetFilterBtn">
+                  <i class="bi bi-arrow-counterclockwise me-1"></i>Reset Filter
+                </button>
+              </div>
+
+            </div>
+
+            <!-- TABLE -->
+            <div class="table-responsive">
+              <table class="table table-sage align-middle">
+                <thead>
+                  <tr>
+                    <th>No. Transaksi</th>
+                    <th>Tanggal & Waktu</th>
+                    <th>Pembeli</th>
+                    <th>Kasir</th>
+                    <th>Metode</th>
+                    <th>Bukti</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th class="text-end">Aksi</th>
+                  </tr>
+                </thead>
+
+                <tbody id="adminRiwayatBody">
+                  <tr>
+                    <td colspan="9" class="text-center py-4 text-secondary">
+                      Memuat data transaksi...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- PAGINATION -->
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-3 mt-3">
+              <small class="text-secondary" id="paginationInfo">
+                Menampilkan 0 transaksi
+              </small>
+
+              <nav aria-label="Navigasi halaman transaksi">
+                <ul class="pagination pagination-sm mb-0" id="paginationList"></ul>
+              </nav>
+            </div>
+
+          </div>
         </div>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body" id="paymentProofModalBody"></div>
+
+      </main>
+
+      <!-- FOOTER -->
+      <footer class="app-footer d-flex flex-column flex-sm-row justify-content-between gap-2">
+        <span>Koperasi Sekolah Mandiri — SMA Negeri 1 Harapan</span>
+        <span>Panel Admin Back Office (Frontend Preview)</span>
+      </footer>
+
     </div>
   </div>
-</div>
 
-<!-- MODAL DETAIL TRANSAKSI -->
-<div class="modal fade" id="transactionDetailModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered modal-lg">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title fw-bold">Detail Transaksi</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body" id="transactionDetailModalBody"></div>
-    </div>
-  </div>
-</div>
-
-<!-- MODAL EDIT STATUS -->
-<div class="modal fade" id="editStatusModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content">
-      <form id="editStatusForm">
+  <!-- MODAL BUKTI PEMBAYARAN -->
+  <div class="modal fade" id="paymentProofModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title fw-bold">Ubah Status Transaksi</h5>
+          <div>
+            <h5 class="modal-title fw-bold">Bukti Pembayaran</h5>
+            <p class="small text-secondary mb-0" id="paymentProofModalSubtitle"></p>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body" id="paymentProofModalBody"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DETAIL TRANSAKSI -->
+  <div class="modal fade" id="transactionDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold">Detail Transaksi</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body" id="transactionDetailModalBody"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EDIT STATUS -->
+  <div class="modal fade" id="editStatusModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <form id="editStatusForm">
+          <div class="modal-header">
+            <h5 class="modal-title fw-bold">Ubah Status Transaksi</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+
+          <div class="modal-body">
+            <p class="text-secondary small">
+              Transaksi: <strong id="editTrxKodeLabel"></strong>
+            </p>
+
+            <label for="editTrxStatus" class="form-label">Status Transaksi</label>
+            <select class="form-select" id="editTrxStatus" required>
+              <option value="Selesai">Selesai</option>
+              <option value="Menunggu">Menunggu</option>
+              <option value="Dibatalkan">Dibatalkan</option>
+            </select>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" class="btn btn-sage">Simpan Perubahan</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL HAPUS -->
+  <div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold">Hapus Transaksi</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
 
         <div class="modal-body">
-          <p class="text-secondary small">
-            Transaksi: <strong id="editTrxKodeLabel"></strong>
-          </p>
-
-          <label for="editTrxStatus" class="form-label">Status Transaksi</label>
-          <select class="form-select" id="editTrxStatus" required>
-            <option value="Selesai">Selesai</option>
-            <option value="Menunggu">Menunggu</option>
-            <option value="Dibatalkan">Dibatalkan</option>
-          </select>
+          Apakah kamu yakin ingin menghapus transaksi
+          <strong id="deleteItemName"></strong>?
         </div>
 
         <div class="modal-footer">
           <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
-          <button type="submit" class="btn btn-sage">Simpan Perubahan</button>
+          <button type="button" class="btn btn-danger" id="confirmDeleteBtn">
+            Ya, Hapus
+          </button>
         </div>
-      </form>
-    </div>
-  </div>
-</div>
-
-<!-- MODAL HAPUS -->
-<div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title fw-bold">Hapus Transaksi</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-
-      <div class="modal-body">
-        Apakah kamu yakin ingin menghapus transaksi
-        <strong id="deleteItemName"></strong>?
-      </div>
-
-      <div class="modal-footer">
-        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
-        <button type="button" class="btn btn-danger" id="confirmDeleteBtn">
-          Ya, Hapus
-        </button>
       </div>
     </div>
   </div>
-</div>
 
-<!-- JAVASCRIPT -->
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="../../assets/js/data.js"></script>
-<script src="../../assets/js/app.js"></script>
-<script src="../../assets/js/admin-riwayat.js"></script>
+  <!-- JAVASCRIPT -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../../assets/js/data.js"></script>
+  <script src="../../assets/js/app.js"></script>
+  <script src="../../assets/js/admin-riwayat.js"></script>
 
 </body>
+
 </html>

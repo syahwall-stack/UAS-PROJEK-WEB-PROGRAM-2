@@ -6,6 +6,7 @@ require_role('kasir');
 
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -22,253 +23,254 @@ require_role('kasir');
 </head>
 
 <body class="role-kasir">
-<div class="app-wrapper">
+  <div class="app-wrapper">
 
-  <!-- SIDEBAR -->
-  <?php include '../../../includes/kasir-sidebar.php'; ?>
+    <!-- SIDEBAR -->
+    <?php include '../../../includes/kasir-sidebar.php'; ?>
 
-  <!-- MAIN -->
-  <div class="app-main">
+    <!-- MAIN -->
+    <div class="app-main">
 
-    <!-- TOPBAR -->
-    <?php include '../../../includes/kasir-header.php'; ?>
+      <!-- TOPBAR -->
+      <?php include '../../../includes/kasir-header.php'; ?>
 
-    <!-- CONTENT -->
-    <main class="app-content">
+      <!-- CONTENT -->
+      <main class="app-content">
 
-      <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
-        <div>
-          <h4 class="fw-bold mb-1">Riwayat Transaksi</h4>
-          <p class="text-secondary mb-0" id="kasirHistorySummary">
-            Catatan transaksi shift pagi Siti Rahmawati.
-          </p>
-        </div>
-
-        <a href="index.php" class="btn btn-sage">
-          <i class="bi bi-plus-lg me-2"></i>Transaksi Baru
-        </a>
-      </div>
-
-      <!-- RIWAYAT TRANSAKSI -->
-      <div class="card sage-card">
-
-        <div class="card-header">
-          <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
-            <div>
-              <h5 class="fw-bold mb-1">Daftar Transaksi Penjualan</h5>
-              <p class="text-secondary small mb-0">
-                Lihat dan cari transaksi yang telah dilakukan.
-              </p>
-            </div>
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+          <div>
+            <h4 class="fw-bold mb-1">Riwayat Transaksi</h4>
+            <p class="text-secondary mb-0" id="kasirHistorySummary">
+              Catatan transaksi shift pagi Siti Rahmawati.
+            </p>
           </div>
+
+          <a href="index.php" class="btn btn-sage">
+            <i class="bi bi-plus-lg me-2"></i>Transaksi Baru
+          </a>
         </div>
 
-        <div class="card-body">
+        <!-- RIWAYAT TRANSAKSI -->
+        <div class="card sage-card">
 
-          <!-- FILTER -->
-          <div class="row g-3 mb-4">
-
-            <div class="col-lg-4 col-md-6">
-              <label for="kasirSearchRiwayat" class="form-label">Cari Transaksi</label>
-              <div class="input-group">
-                <span class="input-group-text">
-                  <i class="bi bi-search"></i>
-                </span>
-                <input type="search" class="form-control"
-                       id="kasirSearchRiwayat"
-                       placeholder="Cari nomor transaksi atau pembeli...">
+          <div class="card-header">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+              <div>
+                <h5 class="fw-bold mb-1">Daftar Transaksi Penjualan</h5>
+                <p class="text-secondary small mb-0">
+                  Lihat dan cari transaksi yang telah dilakukan.
+                </p>
               </div>
             </div>
+          </div>
 
-            <div class="col-lg-2 col-md-6">
-              <label for="kasirFilterTanggal" class="form-label">Tanggal</label>
-              <input type="date" class="form-control" id="kasirFilterTanggal">
+          <div class="card-body">
+
+            <!-- FILTER -->
+            <div class="row g-3 mb-4">
+
+              <div class="col-lg-4 col-md-6">
+                <label for="kasirSearchRiwayat" class="form-label">Cari Transaksi</label>
+                <div class="input-group">
+                  <span class="input-group-text">
+                    <i class="bi bi-search"></i>
+                  </span>
+                  <input type="search" class="form-control"
+                    id="kasirSearchRiwayat"
+                    placeholder="Cari nomor transaksi atau pembeli...">
+                </div>
+              </div>
+
+              <div class="col-lg-2 col-md-6">
+                <label for="kasirFilterTanggal" class="form-label">Tanggal</label>
+                <input type="date" class="form-control" id="kasirFilterTanggal">
+              </div>
+
+              <div class="col-lg-2 col-md-6">
+                <label for="kasirFilterMetode" class="form-label">Metode Pembayaran</label>
+                <select class="form-select" id="kasirFilterMetode">
+                  <option value="">Semua Metode</option>
+                  <option value="Tunai">Tunai</option>
+                  <option value="Non-tunai">Non-tunai</option>
+                </select>
+              </div>
+
+              <div class="col-lg-2 col-md-6">
+                <label for="kasirFilterStatus" class="form-label">Status</label>
+                <select class="form-select" id="kasirFilterStatus">
+                  <option value="">Semua Status</option>
+                  <option value="Selesai">Selesai</option>
+                  <option value="Dibatalkan">Dibatalkan</option>
+                </select>
+              </div>
+
+              <div class="col-lg-2 col-md-6 d-flex align-items-end">
+                <button type="button" class="btn btn-outline-sage w-100" id="resetFilterBtn">
+                  <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
+                </button>
+              </div>
+
             </div>
 
-            <div class="col-lg-2 col-md-6">
-              <label for="kasirFilterMetode" class="form-label">Metode Pembayaran</label>
-              <select class="form-select" id="kasirFilterMetode">
-                <option value="">Semua Metode</option>
-                <option value="Tunai">Tunai</option>
-                <option value="Non-tunai">Non-tunai</option>
-              </select>
+            <!-- TABLE -->
+            <div class="table-responsive">
+              <table class="table table-sage align-middle">
+                <thead>
+                  <tr>
+                    <th>No. Transaksi</th>
+                    <th>Tanggal &amp; Waktu</th>
+                    <th>Pembeli</th>
+                    <th>Metode Pembayaran</th>
+                    <th>Bukti Pembayaran</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th class="text-end">Aksi</th>
+                  </tr>
+                </thead>
+
+                <tbody id="kasirRiwayatBody">
+                  <tr>
+                    <td colspan="8" class="text-center py-4 text-secondary">
+                      Memuat data transaksi...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
 
-            <div class="col-lg-2 col-md-6">
-              <label for="kasirFilterStatus" class="form-label">Status</label>
-              <select class="form-select" id="kasirFilterStatus">
-                <option value="">Semua Status</option>
-                <option value="Selesai">Selesai</option>
-                <option value="Dibatalkan">Dibatalkan</option>
-              </select>
-            </div>
+            <!-- PAGINATION -->
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-3 mt-3">
+              <small class="text-secondary" id="paginationInfo">
+                Menampilkan data...
+              </small>
 
-            <div class="col-lg-2 col-md-6 d-flex align-items-end">
-              <button type="button" class="btn btn-outline-sage w-100" id="resetFilterBtn">
-                <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
-              </button>
+              <nav aria-label="Pagination riwayat transaksi kasir">
+                <ul class="pagination pagination-sm mb-0" id="paginationList"></ul>
+              </nav>
             </div>
 
           </div>
-
-          <!-- TABLE -->
-          <div class="table-responsive">
-            <table class="table table-sage align-middle">
-              <thead>
-                <tr>
-                  <th>No. Transaksi</th>
-                  <th>Tanggal &amp; Waktu</th>
-                  <th>Pembeli</th>
-                  <th>Metode Pembayaran</th>
-                  <th>Bukti Pembayaran</th>
-                  <th>Total</th>
-                  <th>Status</th>
-                  <th class="text-end">Aksi</th>
-                </tr>
-              </thead>
-
-              <tbody id="kasirRiwayatBody">
-                <tr>
-                  <td colspan="8" class="text-center py-4 text-secondary">
-                    Memuat data transaksi...
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <!-- PAGINATION -->
-          <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-3 mt-3">
-            <small class="text-secondary" id="paginationInfo">
-              Menampilkan data...
-            </small>
-
-            <nav aria-label="Pagination riwayat transaksi kasir">
-              <ul class="pagination pagination-sm mb-0" id="paginationList"></ul>
-            </nav>
-          </div>
-
         </div>
-      </div>
 
-      <!-- INFORMASI PREVIEW -->
-      <div class="alert alert-info mt-3 mb-0 small">
-        <i class="bi bi-info-circle-fill me-1"></i>
-        <strong>Mode Preview Frontend:</strong>
-        Aksi edit dan hapus transaksi kasir hanya simulasi di sisi browser.
-        Pada sistem produksi, perubahan dan penghapusan transaksi memerlukan otorisasi Admin.
-      </div>
-
-    </main>
-
-    <!-- FOOTER -->
-    <footer class="app-footer d-flex flex-column flex-sm-row justify-content-between gap-2">
-      <span>Koperasi Sekolah Mandiri — SMA Negeri 1 Harapan</span>
-      <span>Panel Kasir Point of Sale (Frontend Preview)</span>
-    </footer>
-
-  </div>
-</div>
-
-<!-- MODAL BUKTI PEMBAYARAN -->
-<div class="modal fade" id="paymentProofModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered modal-lg">
-    <div class="modal-content">
-      <div class="modal-header">
-        <div>
-          <h5 class="modal-title fw-bold">
-            <i class="bi bi-image me-2 text-sage"></i>Bukti Pembayaran
-          </h5>
-          <small class="text-secondary" id="paymentProofModalSubtitle">-</small>
+        <!-- INFORMASI PREVIEW -->
+        <div class="alert alert-info mt-3 mb-0 small">
+          <i class="bi bi-info-circle-fill me-1"></i>
+          <strong>Mode Preview Frontend:</strong>
+          Aksi edit dan hapus transaksi kasir hanya simulasi di sisi browser.
+          Pada sistem produksi, perubahan dan penghapusan transaksi memerlukan otorisasi Admin.
         </div>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
 
-      <div class="modal-body" id="paymentProofModalBody"></div>
+      </main>
+
+      <!-- FOOTER -->
+      <footer class="app-footer d-flex flex-column flex-sm-row justify-content-between gap-2">
+        <span>Koperasi Sekolah Mandiri — SMA Negeri 1 Harapan</span>
+        <span>Panel Kasir Point of Sale (Frontend Preview)</span>
+      </footer>
+
     </div>
   </div>
-</div>
 
-<!-- MODAL STRUK -->
-<div class="modal fade" id="receiptModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title fw-bold">
-          <i class="bi bi-receipt me-2 text-sage"></i>Struk Transaksi
-        </h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-
-      <div class="modal-body" id="receiptModalBody"></div>
-
-      <div class="modal-footer no-print">
-        <button type="button" class="btn btn-outline-sage btn-sm" data-bs-dismiss="modal">Tutup</button>
-        <button type="button" class="btn btn-sage btn-sm" id="btnPrintReceipt">
-          <i class="bi bi-printer me-1"></i>Cetak Struk
-        </button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- MODAL EDIT STATUS -->
-<div class="modal fade" id="editStatusModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered modal-sm">
-    <div class="modal-content">
-      <form id="editStatusForm" class="needs-validation" novalidate>
+  <!-- MODAL BUKTI PEMBAYARAN -->
+  <div class="modal fade" id="paymentProofModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title fw-bold">Edit Status</h5>
+          <div>
+            <h5 class="modal-title fw-bold">
+              <i class="bi bi-image me-2 text-sage"></i>Bukti Pembayaran
+            </h5>
+            <small class="text-secondary" id="paymentProofModalSubtitle">-</small>
+          </div>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
 
-        <div class="modal-body">
-          <p class="small text-secondary mb-2">
-            Transaksi: <strong id="editTrxKodeLabel">-</strong>
-          </p>
+        <div class="modal-body" id="paymentProofModalBody"></div>
+      </div>
+    </div>
+  </div>
 
-          <label for="editTrxStatus" class="form-label">Status Transaksi</label>
-          <select class="form-select" id="editTrxStatus" required>
-            <option value="Selesai">Selesai</option>
-            <option value="Dibatalkan">Dibatalkan</option>
-          </select>
+  <!-- MODAL STRUK -->
+  <div class="modal fade" id="receiptModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold">
+            <i class="bi bi-receipt me-2 text-sage"></i>Struk Transaksi
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+
+        <div class="modal-body" id="receiptModalBody"></div>
+
+        <div class="modal-footer no-print">
+          <button type="button" class="btn btn-outline-sage btn-sm" data-bs-dismiss="modal">Tutup</button>
+          <button type="button" class="btn btn-sage btn-sm" id="btnPrintReceipt">
+            <i class="bi bi-printer me-1"></i>Cetak Struk
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EDIT STATUS -->
+  <div class="modal fade" id="editStatusModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content">
+        <form id="editStatusForm" class="needs-validation" novalidate>
+          <div class="modal-header">
+            <h5 class="modal-title fw-bold">Edit Status</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+
+          <div class="modal-body">
+            <p class="small text-secondary mb-2">
+              Transaksi: <strong id="editTrxKodeLabel">-</strong>
+            </p>
+
+            <label for="editTrxStatus" class="form-label">Status Transaksi</label>
+            <select class="form-select" id="editTrxStatus" required>
+              <option value="Selesai">Selesai</option>
+              <option value="Dibatalkan">Dibatalkan</option>
+            </select>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-sage btn-sm" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" class="btn btn-sage btn-sm">Simpan</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL HAPUS -->
+  <div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold text-danger">Hapus Transaksi</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+
+        <div class="modal-body small">
+          Hapus <strong id="deleteItemName">transaksi ini</strong> dari tampilan preview?
         </div>
 
         <div class="modal-footer">
-          <button type="button" class="btn btn-outline-sage btn-sm" data-bs-dismiss="modal">Batal</button>
-          <button type="submit" class="btn btn-sage btn-sm">Simpan</button>
+          <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Batal</button>
+          <button type="button" class="btn btn-danger btn-sm" id="confirmDeleteBtn">Hapus</button>
         </div>
-      </form>
-    </div>
-  </div>
-</div>
-
-<!-- MODAL HAPUS -->
-<div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered modal-sm">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title fw-bold text-danger">Hapus Transaksi</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-
-      <div class="modal-body small">
-        Hapus <strong id="deleteItemName">transaksi ini</strong> dari tampilan preview?
-      </div>
-
-      <div class="modal-footer">
-        <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Batal</button>
-        <button type="button" class="btn btn-danger btn-sm" id="confirmDeleteBtn">Hapus</button>
       </div>
     </div>
   </div>
-</div>
 
-<!-- JAVASCRIPT -->
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="../../../assets/js/data.js"></script>
-<script src="../../../assets/js/app.js"></script>
-<script src="../../../assets/js/kasir-riwayat.js"></script>
+  <!-- JAVASCRIPT -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../../../assets/js/data.js"></script>
+  <script src="../../../assets/js/app.js"></script>
+  <script src="../../../assets/js/kasir-riwayat.js"></script>
 
 </body>
+
 </html>

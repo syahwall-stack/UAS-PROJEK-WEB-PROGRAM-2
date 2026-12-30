@@ -1,10 +1,10 @@
 <?php
 require_once __DIR__ . '/csrf.php';
 if (!isset($kasirBaseUrl)) {
-    $projectRoot = str_replace('\\', '/', realpath(__DIR__ . '/..'));
-    $documentRoot = str_replace('\\', '/', realpath($_SERVER['DOCUMENT_ROOT']));
+  $projectRoot = str_replace('\\', '/', realpath(__DIR__ . '/..'));
+  $documentRoot = str_replace('\\', '/', realpath($_SERVER['DOCUMENT_ROOT']));
 
-    $kasirBaseUrl = rtrim(str_replace($documentRoot, '', $projectRoot), '/');
+  $kasirBaseUrl = rtrim(str_replace($documentRoot, '', $projectRoot), '/');
 }
 
 $kasirTransaksiUrl = $kasirBaseUrl . '/modules/kasir/transaksi/index.php';
@@ -64,22 +64,23 @@ $kasirLogoutUrl = $kasirBaseUrl . '/logout.php';
           </a>
         </li>
 
-        <li><hr class="dropdown-divider"></li>
+        <li>
+          <hr class="dropdown-divider">
+        </li>
 
         <li>
-    <form action="<?= htmlspecialchars($kasirLogoutUrl); ?>" method="POST">
-        <input
-            type="hidden"
-            name="csrf_token"
-            value="<?= htmlspecialchars(generate_csrf_token()); ?>"
-        >
+          <form action="<?= htmlspecialchars($kasirLogoutUrl); ?>" method="POST">
+            <input
+              type="hidden"
+              name="csrf_token"
+              value="<?= htmlspecialchars(generate_csrf_token()); ?>">
 
-        <button type="submit" class="dropdown-item text-danger">
-            <i class="bi bi-box-arrow-left me-2"></i>
-            Logout
-        </button>
-    </form>
-</li>
+            <button type="submit" class="dropdown-item text-danger">
+              <i class="bi bi-box-arrow-left me-2"></i>
+              Logout
+            </button>
+          </form>
+        </li>
       </ul>
     </div>
 

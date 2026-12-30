@@ -6,6 +6,7 @@ require_role('kasir');
 
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -34,7 +35,7 @@ require_role('kasir');
     <!-- Main Content -->
     <div class="app-main">
 
-    <?php include '../../../includes/kasir-header.php'; ?>
+      <?php include '../../../includes/kasir-header.php'; ?>
 
       <!-- Dashboard Content -->
       <main class="app-content">
@@ -206,9 +207,9 @@ require_role('kasir');
 
 
       <?php
-$footerRole = 'Kasir Point of Sale (Frontend Preview)';
-include '../../../includes/footer.php';
-?>
+      $footerRole = 'Kasir Point of Sale (Frontend Preview)';
+      include '../../../includes/footer.php';
+      ?>
 
     </div>
   </div>
@@ -259,4 +260,5 @@ include '../../../includes/footer.php';
   <script src="../../../assets/js/kasir-dashboard.js"></script>
 
 </body>
+
 </html>

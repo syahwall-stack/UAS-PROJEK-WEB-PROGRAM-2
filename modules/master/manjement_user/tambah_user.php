@@ -36,10 +36,8 @@ if (
     !in_array($role, ['admin', 'kasir'], true)
 ) {
     $_SESSION['user_message'] = 'Semua data wajib diisi dengan benar.';
-
 } elseif (strlen($password) < 8) {
     $_SESSION['user_message'] = 'Password minimal 8 karakter.';
-
 } else {
 
     // Memeriksa username yang sudah digunakan
@@ -53,7 +51,6 @@ if (
 
     if ($check->fetch()) {
         $_SESSION['user_message'] = 'Username sudah digunakan.';
-
     } else {
 
         // Mengamankan password

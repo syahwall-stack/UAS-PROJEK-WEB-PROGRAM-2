@@ -2,11 +2,11 @@
 require_once __DIR__ . '/csrf.php';
 // Mengambil URL dasar proyek jika belum dibuat oleh sidebar.php.
 if (!isset($baseUrl)) {
-    $projectRoot = str_replace('\\', '/', realpath(__DIR__ . '/..'));
-    $documentRoot = str_replace('\\', '/', realpath($_SERVER['DOCUMENT_ROOT']));
+  $projectRoot = str_replace('\\', '/', realpath(__DIR__ . '/..'));
+  $documentRoot = str_replace('\\', '/', realpath($_SERVER['DOCUMENT_ROOT']));
 
-    $baseUrl = str_replace($documentRoot, '', $projectRoot);
-    $baseUrl = rtrim($baseUrl, '/');
+  $baseUrl = str_replace($documentRoot, '', $projectRoot);
+  $baseUrl = rtrim($baseUrl, '/');
 }
 
 // URL navigasi header
@@ -29,11 +29,11 @@ $logoutUrl = $baseUrl . '/logout.php';
     <nav aria-label="Breadcrumb" class="d-none d-sm-block ms-1">
       <ol class="breadcrumb mb-0">
         <li class="breadcrumb-item text-sage-muted">
-  <?= htmlspecialchars($breadcrumbParent ?? 'Admin'); ?>
-</li>
-<li class="breadcrumb-item active" aria-current="page">
-  <?= htmlspecialchars($pageTitle ?? 'Dashboard'); ?>
-</li>
+          <?= htmlspecialchars($breadcrumbParent ?? 'Admin'); ?>
+        </li>
+        <li class="breadcrumb-item active" aria-current="page">
+          <?= htmlspecialchars($pageTitle ?? 'Dashboard'); ?>
+        </li>
       </ol>
     </nav>
   </div>
@@ -72,23 +72,26 @@ $logoutUrl = $baseUrl . '/logout.php';
       </button>
 
       <ul class="dropdown-menu dropdown-menu-end">
-        <li><h6 class="dropdown-header">Admin Koperasi</h6></li>
+        <li>
+          <h6 class="dropdown-header">Admin Koperasi</h6>
+        </li>
         <li><a class="dropdown-item" href="<?= htmlspecialchars($masterUrl); ?>"><i class="bi bi-database me-2"></i>Master Data</a></li>
         <li><a class="dropdown-item" href="<?= htmlspecialchars($transaksiUrl); ?>"><i class="bi bi-receipt me-2"></i>Riwayat Transaksi</a></li>
-        <li><hr class="dropdown-divider"></li>
         <li>
-    <form action="<?= htmlspecialchars($logoutUrl); ?>" method="POST">
-        <input
-            type="hidden"
-            name="csrf_token"
-            value="<?= htmlspecialchars(generate_csrf_token()); ?>"
-        >
+          <hr class="dropdown-divider">
+        </li>
+        <li>
+          <form action="<?= htmlspecialchars($logoutUrl); ?>" method="POST">
+            <input
+              type="hidden"
+              name="csrf_token"
+              value="<?= htmlspecialchars(generate_csrf_token()); ?>">
 
-        <button type="submit" class="dropdown-item text-danger">
-            <i class="bi bi-box-arrow-left me-2"></i>Logout
-        </button>
-    </form>
-</li>
+            <button type="submit" class="dropdown-item text-danger">
+              <i class="bi bi-box-arrow-left me-2"></i>Logout
+            </button>
+          </form>
+        </li>
       </ul>
     </div>
   </div>
