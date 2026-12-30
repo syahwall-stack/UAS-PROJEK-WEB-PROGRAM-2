@@ -134,7 +134,7 @@ if ($kategoriList) {
   $ids = array_column($kategoriList, 'id_kategori');
   $in = implode(',', array_fill(0, count($ids), '?'));
   $stmt = $pdo->prepare(
-    "SELECT id_kategori, nama_produk, harga, stok FROM produk WHERE id_kategori IN ($in) ORDER BY nama_produk ASC"
+    "SELECT id_kategori, nama_produk, harga_jual, harga_beli, stok FROM produk WHERE id_kategori IN ($in) ORDER BY nama_produk ASC"
   );
   $stmt->execute($ids);
   foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $p) {
