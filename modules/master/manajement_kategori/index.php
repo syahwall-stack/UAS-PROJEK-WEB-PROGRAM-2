@@ -20,7 +20,7 @@ function redirect_back(): void
   if (!empty($_GET['status'])) $params['status'] = $_GET['status'];
   if (!empty($_GET['page'])) $params['page'] = $_GET['page'];
   $qs = http_build_query($params);
-  header('Location: index.php?' . ($qs ? '?' . $qs : ''));
+  header('Location: index.php' . ($qs ? '?' . $qs : ''));
   exit;
 }
 
@@ -37,21 +37,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   if ($aksi === 'hapus') {
     $id = (int)($_POST['id_kategori'] ?? 0);
 
-    $stmt = $pdo->prepare("SELECT gambar FROM kategori WHERE id_kategori = :id");
-    $stmt->execute([':id' => $id]);
-    $row = $stmt->fetch(PDO::FETCH_ASSOC);
-
     try {
       $stmt = $pdo->prepare("DELETE FROM kategori WHERE id_kategori = :id");
       $stmt->execute([':id' => $id]);
-
-      if ($row && !empty($row['gambar'])) {
-        delete_uploaded_file($row['gambar'], 'kategori');
-      }
-
       $_SESSION['flash_success'] = 'Kategori berhasil dihapus.';
     } catch (PDOException $e) {
-      //Error 23000 = pelanggaran constraint (FK produk masih merujuk kategori ini)
       $_SESSION['flash_error'] = $e->getCode() === '23000' ? 'Kategori tidak dapat dihapus. Pastikan tidak ada produk yang terkait.' : 'Terjadi kesalahan saat menghapus kategori.';
     }
 
@@ -71,69 +61,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       redirect_back();
     }
 
-    $uploadResult = upload_file($_FILES['gambar'] ?? [], 'kategori');
-    if (!$uploadResult['success']) {
-      $_SESSION['flash_error'] = $uploadResult['error'];
-      redirect_back();
-    }
-    $namaFileGambarBaru = $uploadResult['filename']; //null kalo ga upload file baru
+    $stokProduk = max(0, (int)($_POST['stok_produk'] ?? 0));
+    $data = [
+      ':kode' => $kodeKategori,
+      ':nama' => $namaKategori,
+      ':deskripsi' => $deskripsi,
+      ':status' => $status,
+      ':stok' => $stokProduk,
+    ];
 
     try {
       if ($id > 0) {
-        //Mode edit
-        if ($namaFileGambarBaru !== null) {
-          $stmt = $pdo->prepare("SELECT gambar FROM kategori WHERE id_kategori = :id");
-          $stmt->execute([':id' => $id]);
-          $old = $stmt->fetch(PDO::FETCH_ASSOC);
-
-          $stmt = $pdo->prepare(
-            "UPDATE kategori SET kode_kategori = :kode, nama_kategori = :nama, deskripsi = :deskripsi, status = :status, gambar = :gambar WHERE id_kategori = :id"
-          );
-          $stmt->execute([
-            ':kode' => $kodeKategori,
-            ':nama' => $namaKategori,
-            ':deskripsi' => $deskripsi,
-            ':status' => $status,
-            ':gambar' => $namaFileGambarBaru,
-            ':id' => $id,
-          ]);
-
-          if ($old && !empty($old['gambar'])) {
-            delete_uploaded_file($old['gambar'], 'kategori');
-          }
-        } else {
-          $stmt = $pdo->prepare(
-            "UPDATE kategori SET kode_kategori = :kode, nama_kategori = :nama, deskripsi = :deskripsi, status = :status WHERE id_kategori = :id"
-          );
-          $stmt->execute([
-            ':kode' => $kodeKategori,
-            ':nama' => $namaKategori,
-            ':deskripsi' => $deskripsi,
-            ':status' => $status,
-            ':id' => $id,
-          ]);
-        }
-
+        $stmt = $pdo->prepare("UPDATE kategori SET kode_kategori = :kode, nama_kategori = :nama, deskripsi = :deskripsi, status = :status, stok_produk = :stok WHERE id_kategori = :id");
+        $stmt->execute($data + [':id' => $id]);
         $_SESSION['flash_success'] = "Kategori \"$namaKategori\" berhasil diperbarui.";
       } else {
-        //Mode tambah
-        $stmt = $pdo->prepare(
-          "INSERT INTO kategori (kode_kategori, nama_kategori, deskripsi, status, gambar) VALUES (:kode, :nama, :deskripsi, :status, :gambar)"
-        );
-        $stmt->execute([
-          ':kode' => $kodeKategori,
-          ':nama' => $namaKategori,
-          ':deskripsi' => $deskripsi,
-          ':status' => $status,
-          ':gambar' => $namaFileGambarBaru,
-        ]);
-
+        $stmt = $pdo->prepare("INSERT INTO kategori (kode_kategori, nama_kategori, deskripsi, status, stok_produk) VALUES (:kode, :nama, :deskripsi, :status, :stok)");
+        $stmt->execute($data);
         $_SESSION['flash_success'] = "Kategori \"$namaKategori\" berhasil ditambahkan.";
       }
     } catch (PDOException $e) {
-      if ($namaFileGambarBaru !== null) {
-        delete_uploaded_file($namaFileGambarBaru, 'kategori'); //rollback file yang kadung ke upload
-      }
       $_SESSION['flash_error'] = $e->getCode() === '23000' ? 'Kode atau nama kategori sudah dipakai.' : 'Terjadi kesalahan saat menyimpan kategori.';
     }
 
@@ -171,7 +118,7 @@ $offset = ($page - 1) * $perPage;
 
 //Data kategori halaman ini + jumlah produk per kategori
 $stmt = $pdo->prepare(
-  "SELECT k.id_kategori, k.kode_kategori, k.nama_kategori, k.deskripsi, k.status, k.gambar, COUNT(p.id_produk) AS jumlah_produk FROM kategori k LEFT JOIN produk p ON p.id_kategori = k.id_kategori $whereSql GROUP BY k.id_kategori ORDER BY k.nama_kategori ASC LIMIT :limit OFFSET :offset"
+  "SELECT k.id_kategori, k.kode_kategori, k.nama_kategori, k.deskripsi, k.status, k.stok_produk, COUNT(p.id_produk) AS jumlah_produk FROM kategori k LEFT JOIN produk p ON p.id_kategori = k.id_kategori $whereSql GROUP BY k.id_kategori ORDER BY k.nama_kategori ASC LIMIT :limit OFFSET :offset"
 );
 foreach ($params as $key => $val) {
   $stmt->bindValue($key, $val);
@@ -239,35 +186,35 @@ function build_page_url(int $p): string
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
           <div>
             <h1 class="h3 fw-bold mb-1">Manajemen Kategori</h1>
-            <p class="text-sage-muted small mb-0" id="kategoriSummaryText">Kelompokkan produk agar pencarian di back office maupun kasir lebih cepat.</p>
+            <p class="text-sage-muted small mb-0" id="kategoriSummaryText">Total <?= $totalKategori ?> kategori (<?= $totalAktif ?> aktif)</p>
           </div>
-          <button type="button" class="btn btn-sage btn-sm px-3 py-2" id="btnAddKategori">
+          <button type="button" class="btn btn-sage btn-sm px-3 py-2" data-bs-toggle="modal" data-bs-target="#kategoriFormModal">
             <i class="bi bi-plus-lg me-1"></i>Tambah Kategori
           </button>
         </div>
 
         <section class="card sage-card">
           <div class="card-header">
-            <div class="row g-2 align-items-center">
+            <form method="GET" action="index.php" class="row g-2 align-items-center">
               <div class="col-md-6">
                 <div class="input-group input-group-sm">
                   <span class="input-group-text"><i class="bi bi-search"></i></span>
-                  <input type="search" class="form-control" id="searchKategori" placeholder="Cari kode, nama kategori, atau deskripsi...">
+                  <input type="search" class="form-control" name="q" value="<?= htmlspecialchars($search) ?>" placeholder="Cari kode, nama kategori, atau deskripsi...">
                 </div>
               </div>
               <div class="col-7 col-md-3">
-                <select class="form-select form-select-sm" id="filterStatus" aria-label="Filter status kategori">
+                <select class="form-select form-select-sm" name="status" aria-label="Filter status kategori" onchange="this.form.submit()">
                   <option value="">Semua Status</option>
-                  <option value="Aktif">Aktif</option>
-                  <option value="Nonaktif">Nonaktif</option>
+                  <option value="Aktif" <?= $statusFilter === 'Aktif' ? 'selected' : '' ?>>Aktif</option>
+                  <option value="Nonaktif" <?= $statusFilter === 'Nonaktif' ? 'selected' : '' ?>>Nonaktif</option>
                 </select>
               </div>
               <div class="col-5 col-md-3 text-md-end">
-                <button type="button" class="btn btn-outline-sage btn-sm w-100 w-md-auto" id="resetFilterBtn">
+                <a href="index.php" class="btn btn-outline-sage btn-sm w-100 w-md-auto">
                   <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
-                </button>
+                </a>
               </div>
-            </div>
+            </form>
           </div>
 
           <div class="table-responsive">
@@ -277,19 +224,60 @@ function build_page_url(int $p): string
                   <th>Kode</th>
                   <th>Nama Kategori</th>
                   <th>Deskripsi</th>
-                  <th>Produk</th>
+                  <th>Stok Produk</th>
                   <th>Status</th>
                   <th class="text-end">Aksi</th>
                 </tr>
               </thead>
-              <tbody id="kategoriTableBody"></tbody>
+              <tbody>
+                <?php if (!$kategoriList): ?>
+                  <tr>
+                    <td colspan="6" class="empty-state"><i class="bi bi-tags d-block"></i>
+                      <p class="mb-0">Tidak ada kategori yang sesuai.</p>
+                    </td>
+                  </tr>
+                <?php endif; ?>
+                <?php foreach ($kategoriList as $k): ?>
+                  <?php
+                  //Data baris ini, dibaca JavaScript saat tombol diklik
+                  $dataRow = htmlspecialchars(json_encode([
+                    'id' => $k['id_kategori'],
+                    'kode' => $k['kode_kategori'],
+                    'nama' => $k['nama_kategori'],
+                    'deskripsi' => $k['deskripsi'] ?? '',
+                    'status' => $k['status'],
+                    'stok' => (int)$k['stok_produk'],
+                    'jumlah' => (int)$k['jumlah_produk'],
+                    'produk' => $produkByKategori[$k['id_kategori']] ?? [],
+                  ]), ENT_QUOTES, 'UTF-8');
+                  ?>
+                  <tr>
+                    <td class="fw-semibold"><?= htmlspecialchars($k['kode_kategori']) ?></td>
+                    <td class="fw-medium"><?= htmlspecialchars($k['nama_kategori']) ?></td>
+                    <td class="text-sage-muted"><?= htmlspecialchars($k['deskripsi'] ?? '') ?></td>
+                    <td><span class="badge badge-sage"><?= (int)$k['stok_produk'] ?></span></td>
+                    <td><span class="badge <?= $k['status'] === 'Aktif' ? 'badge-soft-success' : 'badge-soft-neutral' ?>"><?= htmlspecialchars($k['status']) ?></span></td>
+                    <td class="text-end text-nowrap">
+                      <button type="button" class="btn btn-sm btn-outline-sage btn-action-icon me-1" data-bs-toggle="modal" data-bs-target="#detailModal" data-kategori="<?= $dataRow ?>" title="Detail"><i class="bi bi-eye"></i></button>
+                      <button type="button" class="btn btn-sm btn-sage-soft btn-action-icon me-1" data-bs-toggle="modal" data-bs-target="#kategoriFormModal" data-kategori="<?= $dataRow ?>" title="Edit"><i class="bi bi-pencil"></i></button>
+                      <button type="button" class="btn btn-sm btn-outline-danger btn-action-icon" data-bs-toggle="modal" data-bs-target="#deleteModal" data-kategori="<?= $dataRow ?>" title="Hapus"><i class="bi bi-trash"></i></button>
+                    </td>
+                  </tr>
+                <?php endforeach; ?>
+              </tbody>
             </table>
           </div>
 
           <div class="card-footer bg-transparent border-top d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 py-3">
-            <small class="text-sage-muted" id="paginationInfo">Menampilkan data...</small>
+            <small class="text-sage-muted">Menampilkan <?= count($kategoriList) ?> dari <?= $totalData ?> data</small>
             <nav aria-label="Pagination daftar kategori">
-              <ul class="pagination pagination-sm mb-0" id="paginationList"></ul>
+              <ul class="pagination pagination-sm mb-0">
+                <?php for ($i = 1; $i <= $totalPages; $i++): ?>
+                  <li class="page-item <?= $i === $page ? 'active' : '' ?>">
+                    <a class="page-link" href="<?= htmlspecialchars(build_page_url($i)) ?>"><?= $i ?></a>
+                  </li>
+                <?php endfor; ?>
+              </ul>
             </nav>
           </div>
         </section>
@@ -297,7 +285,7 @@ function build_page_url(int $p): string
 
       <footer class="app-footer d-flex flex-column flex-sm-row justify-content-between gap-2">
         <span>Koperasi Sekolah Mandiri &mdash; SMA Negeri 1 Harapan</span>
-        <span>Panel Admin Back Office (Frontend Preview)</span>
+        <span>Panel Admin Back Office</span>
       </footer>
     </div>
   </div>
@@ -306,7 +294,10 @@ function build_page_url(int $p): string
   <div class="modal fade" id="kategoriFormModal" tabindex="-1" aria-labelledby="kategoriFormModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
-        <form id="kategoriForm" class="needs-validation" novalidate>
+        <form id="kategoriForm" method="POST" enctype="multipart/form-data" class="needs-validation" novalidate>
+          <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
+          <input type="hidden" name="aksi" value="simpan">
+          <input type="hidden" name="id_kategori" id="kategoriId" value="0">
           <div class="modal-header">
             <h5 class="modal-title fw-bold" id="kategoriFormModalLabel">Tambah Kategori Baru</h5>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
@@ -314,25 +305,29 @@ function build_page_url(int $p): string
           <div class="modal-body">
             <div class="mb-3">
               <label for="kategoriKode" class="form-label">Kode Kategori</label>
-              <input type="text" class="form-control" id="kategoriKode" required placeholder="Contoh: KAT-08">
+              <input type="text" class="form-control" id="kategoriKode" name="kode_kategori" maxlength="20" required placeholder="Contoh: KAT-01">
               <div class="invalid-feedback">Kode kategori wajib diisi.</div>
             </div>
             <div class="mb-3">
               <label for="kategoriNama" class="form-label">Nama Kategori</label>
-              <input type="text" class="form-control" id="kategoriNama" required minlength="3" placeholder="Masukkan nama kategori">
+              <input type="text" class="form-control" id="kategoriNama" name="nama_kategori" maxlength="80" required minlength="3" placeholder="Masukkan nama kategori">
               <div class="invalid-feedback">Nama kategori minimal 3 karakter.</div>
             </div>
             <div class="mb-3">
               <label for="kategoriDeskripsi" class="form-label">Deskripsi</label>
-              <textarea class="form-control" id="kategoriDeskripsi" rows="3" required placeholder="Ringkasan jenis barang"></textarea>
+              <textarea class="form-control" id="kategoriDeskripsi" name="deskripsi" rows="3" required placeholder="Ringkasan jenis barang"></textarea>
               <div class="invalid-feedback">Deskripsi singkat wajib diisi.</div>
             </div>
-            <div>
+            <div class="mb-3">
               <label for="kategoriStatus" class="form-label">Status</label>
-              <select class="form-select" id="kategoriStatus" required>
+              <select class="form-select" id="kategoriStatus" name="status" required>
                 <option value="Aktif">Aktif</option>
                 <option value="Nonaktif">Nonaktif</option>
               </select>
+            </div>
+            <div>
+              <label for="kategoriStok" class="form-label">Stok Produk</label>
+              <input type="number" class="form-control" id="kategoriStok" name="stok_produk" min="0" value="0" required>
             </div>
           </div>
           <div class="modal-footer">
@@ -369,20 +364,82 @@ function build_page_url(int $p): string
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
         </div>
         <div class="modal-body small">
-          Hapus <strong id="deleteItemName">kategori ini</strong> dari tampilan preview?
+          Hapus <strong id="deleteItemName">kategori ini</strong> secara permanen?
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Batal</button>
-          <button type="button" class="btn btn-danger btn-sm" id="confirmDeleteBtn">Hapus</button>
+          <form method="POST">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
+            <input type="hidden" name="aksi" value="hapus">
+            <input type="hidden" name="id_kategori" id="deleteId">
+            <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
+          </form>
         </div>
       </div>
     </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="../../../assets/js/data.js"></script>
   <script src="../../../assets/js/app.js"></script>
-  <script src="../../../assets/js/admin-kategori.js"></script>
+  <script>
+    (function() {
+      const app = window.KoperasiApp;
+      const $ = (id) => document.getElementById(id);
+      const readRow = (btn) => JSON.parse(btn.dataset.kategori);
+      const form = $('kategoriForm');
+
+      // Modal tambah / edit: isi form sesuai tombol yang diklik
+      $('kategoriFormModal').addEventListener('show.bs.modal', (e) => {
+        app.resetFormValidation(form);
+        const btn = e.relatedTarget;
+        const k = btn && btn.dataset.kategori ? readRow(btn) : null;
+
+        $('kategoriFormModalLabel').textContent = k ? `Edit Kategori (${k.kode})` : 'Tambah Kategori Baru';
+        $('kategoriId').value = k ? k.id : 0;
+        $('kategoriKode').value = k ? k.kode : '';
+        $('kategoriKode').readOnly = !!k;
+        $('kategoriNama').value = k ? k.nama : '';
+        $('kategoriDeskripsi').value = k ? k.deskripsi : '';
+        $('kategoriStatus').value = k ? k.status : 'Aktif';
+
+        $('kategoriStok').value = k ? k.stok : 0;
+      });
+
+      // Kalau isian tidak valid, batalkan kirim. Kalau valid, form dikirim ke PHP.
+      form.addEventListener('submit', (e) => {
+        if (!form.checkValidity()) e.preventDefault();
+        form.classList.add('was-validated');
+      });
+
+      $('deleteModal').addEventListener('show.bs.modal', (e) => {
+        const k = readRow(e.relatedTarget);
+        $('deleteId').value = k.id;
+        $('deleteItemName').textContent = `${k.nama} (${k.kode})`;
+      });
+
+      $('detailModal').addEventListener('show.bs.modal', (e) => {
+        const k = readRow(e.relatedTarget);
+        const produk = k.produk.map((p) =>
+          `<li class="list-group-item d-flex justify-content-between px-0">
+             <span>${app.escapeHtml(p.nama_produk)}</span>
+             <span class="text-sage-muted">${app.formatRupiah(p.harga)} (stok ${app.escapeHtml(p.stok)})</span>
+           </li>`).join('');
+
+        $('detailModalBody').innerHTML = `
+          <h6 class="fw-bold mb-0">${app.escapeHtml(k.nama)}</h6>
+          <small class="text-sage-muted">Kode: ${app.escapeHtml(k.kode)}, status ${app.escapeHtml(k.status)}</small>
+          <p class="small mt-3">${app.escapeHtml(k.deskripsi)}</p>
+          <div class="small fw-semibold">${k.jumlah} produk</div>
+          <ul class="list-group list-group-flush small">${produk}</ul>`;
+      });
+
+      // Pesan sukses / gagal dari PHP
+      const sukses = <?= json_encode($successMsg, JSON_HEX_TAG) ?>;
+      const gagal = <?= json_encode($errorMsg, JSON_HEX_TAG) ?>;
+      if (sukses) app.showToast(sukses, 'success');
+      if (gagal) app.showToast(gagal, 'danger');
+    })();
+  </script>
 </body>
 
 </html>
