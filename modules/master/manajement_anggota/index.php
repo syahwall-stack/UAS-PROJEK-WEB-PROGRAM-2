@@ -1,214 +1,484 @@
+
 <?php
 require_once '../../../includes/auth_check.php';
 require_role('admin');
+
+require_once '../../../config/database.php';
+require_once '../../../includes/csrf.php';
+
+// Mengambil pesan notifikasi
+$userMessage = $_SESSION['user_message'] ?? '';
+unset($_SESSION['user_message']);
+
+// Mengambil keyword pencarian
+$keyword = trim($_GET['search'] ?? '');
+$status = $_GET['status'] ?? '';
+
+// Query data anggota
+$sql = "SELECT * FROM anggota WHERE 1=1";
+$params = [];
+
+if ($keyword !== '') {
+    $sql .= " AND (no_anggota LIKE :keyword OR nama_anggota LIKE :keyword)";
+    $params[':keyword'] = "%$keyword%";
+}
+
+if ($status !== '' && in_array($status, ['0', '1'], true)) {
+    $sql .= " AND status_aktif = :status";
+    $params[':status'] = $status;
+}
+
+$sql .= " ORDER BY id_anggota DESC";
+
+$stmt = $pdo->prepare($sql);
+$stmt->execute($params);
+$anggota = $stmt->fetchAll(PDO::FETCH_ASSOC);
 ?>
 
 <!DOCTYPE html>
 <html lang="id">
 
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Manajemen data anggota siswa, guru, dan staf Koperasi Sekolah Mandiri.">
-  <title>Manajemen Anggota — Koperasi Sekolah Mandiri</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-  <link href="../../../assets/css/css.css" rel="stylesheet">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Manajemen data anggota koperasi sekolah.">
+
+    <title>Manajemen Anggota — Koperasi Sekolah Mandiri</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+    <link href="../../../assets/css/css.css" rel="stylesheet">
 </head>
 
 <body class="role-admin">
-  <div class="app-wrapper">
 
-    <?php include '../../../includes/sidebar.php'; ?>
+    <div class="app-wrapper">
 
-    <div class="app-main">
-      <?php
-      $breadcrumbParent = 'Master Data';
-      $pageTitle = 'Manajemen Anggota';
-      include '../../../includes/header.php';
-      ?>
+        <?php include '../../../includes/sidebar.php'; ?>
 
-      <main class="app-content">
-        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
-          <div>
-            <h1 class="h3 fw-bold mb-1">Manajemen Anggota</h1>
-            <p class="text-sage-muted small mb-0" id="anggotaSummaryText">Daftar seluruh anggota koperasi sekolah (siswa, guru, dan staf).</p>
-          </div>
-          <button type="button" class="btn btn-sage btn-sm px-3 py-2" id="btnAddAnggota">
-            <i class="bi bi-plus-lg me-1"></i>Tambah Anggota
-          </button>
-        </div>
+        <div class="app-main">
 
-        <section class="card sage-card">
-          <div class="card-header">
-            <div class="row g-2 align-items-center">
-              <div class="col-md-5">
-                <div class="input-group input-group-sm">
-                  <span class="input-group-text"><i class="bi bi-search"></i></span>
-                  <input type="search" class="form-control" id="searchAnggota" placeholder="Cari nama, ID, NIS/NIP, atau kelas...">
+            <?php
+            $breadcrumbParent = 'Master Data';
+            $pageTitle = 'Manajemen Anggota';
+            include '../../../includes/header.php';
+            ?>
+
+            <main class="app-content">
+
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+
+                    <div>
+                        <h1 class="h3 fw-bold mb-1">Manajemen Anggota</h1>
+
+                        <p class="text-sage-muted small mb-0">
+                            Daftar seluruh anggota koperasi sekolah.
+                        </p>
+                    </div>
+
+                    <button type="button"
+                        class="btn btn-sage btn-sm px-3 py-2"
+                        data-bs-toggle="modal"
+                        data-bs-target="#anggotaFormModal">
+
+                        <i class="bi bi-plus-lg me-1"></i>
+                        Tambah Anggota
+
+                    </button>
+
                 </div>
-              </div>
-              <div class="col-6 col-md-3">
-                <select class="form-select form-select-sm" id="filterJenis" aria-label="Filter jenis anggota">
-                  <option value="">Semua Jenis</option>
-                  <option value="Siswa">Siswa</option>
-                  <option value="Guru">Guru</option>
-                  <option value="Staf">Staf</option>
-                </select>
-              </div>
-              <div class="col-6 col-md-2">
-                <select class="form-select form-select-sm" id="filterStatus" aria-label="Filter status anggota">
-                  <option value="">Semua Status</option>
-                  <option value="Aktif">Aktif</option>
-                  <option value="Nonaktif">Nonaktif</option>
-                </select>
-              </div>
-              <div class="col-md-2 text-md-end">
-                <button type="button" class="btn btn-outline-sage btn-sm w-100 w-md-auto" id="resetFilterBtn">
-                  <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
-                </button>
-              </div>
+
+                <!-- Notifikasi -->
+                <?php if ($userMessage !== ''): ?>
+
+                    <div class="alert alert-info alert-dismissible fade show" role="alert">
+
+                        <?= htmlspecialchars($userMessage); ?>
+
+                        <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="alert">
+                        </button>
+
+                    </div>
+
+                <?php endif; ?>
+
+                <!-- Tabel Anggota -->
+                <section class="card sage-card">
+
+                    <div class="card-header">
+
+                        <form method="GET" class="row g-2 align-items-center">
+
+                            <div class="col-md-6">
+
+                                <div class="input-group input-group-sm">
+
+                                    <span class="input-group-text">
+                                        <i class="bi bi-search"></i>
+                                    </span>
+
+                                    <input type="search"
+                                        name="search"
+                                        class="form-control"
+                                        placeholder="Cari nomor atau nama anggota..."
+                                        value="<?= htmlspecialchars($keyword); ?>">
+
+                                </div>
+
+                            </div>
+
+                            <div class="col-md-3">
+
+                                <select name="status" class="form-select form-select-sm">
+
+                                    <option value="">Semua Status</option>
+
+                                    <option value="1" <?= $status === '1' ? 'selected' : ''; ?>>
+                                        Aktif
+                                    </option>
+
+                                    <option value="0" <?= $status === '0' ? 'selected' : ''; ?>>
+                                        Nonaktif
+                                    </option>
+
+                                </select>
+
+                            </div>
+
+                            <div class="col-md-3">
+
+                                <div class="d-flex gap-2">
+
+                                    <button type="submit"
+                                        class="btn btn-sage btn-sm w-100">
+                                        Cari
+                                    </button>
+
+                                    <a href="index.php"
+                                        class="btn btn-outline-sage btn-sm w-100">
+                                        Reset
+                                    </a>
+
+                                </div>
+
+                            </div>
+
+                        </form>
+
+                    </div>
+
+                    <div class="table-responsive">
+
+                        <table class="table table-sage">
+
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Foto</th>
+                                    <th>No. Anggota</th>
+                                    <th>Nama Anggota</th>
+                                    <th>Status</th>
+                                    <th>Tanggal Dibuat</th>
+                                    <th class="text-end">Aksi</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                <?php if (count($anggota) > 0): ?>
+
+                                    <?php foreach ($anggota as $row): ?>
+
+                                        <tr>
+
+                                            <td>
+                                                <?= htmlspecialchars($row['id_anggota']); ?>
+                                            </td>
+
+                                            <td>
+                                                <?php if (!empty($row['foto'])): ?>
+
+                                                    <img src="../../../uploads/anggota/<?= htmlspecialchars(rawurlencode($row['foto'])); ?>"
+                                                        alt="Foto <?= htmlspecialchars($row['nama_anggota']); ?>"
+                                                        width="45"
+                                                        height="45"
+                                                        style="object-fit: cover; border-radius: 50%;">
+
+                                                <?php else: ?>
+
+                                                    <i class="bi bi-person-circle fs-3 text-secondary"></i>
+
+                                                <?php endif; ?>
+                                            </td>
+
+                                            <td class="fw-semibold">
+                                                <?= htmlspecialchars($row['no_anggota']); ?>
+                                            </td>
+
+                                            <td>
+                                                <?= htmlspecialchars($row['nama_anggota']); ?>
+                                            </td>
+
+                                            <td>
+
+                                                <?php if ($row['status_aktif'] == 1): ?>
+
+                                                    <span class="badge bg-success-subtle text-success">
+                                                        Aktif
+                                                    </span>
+
+                                                <?php else: ?>
+
+                                                    <span class="badge bg-danger-subtle text-danger">
+                                                        Nonaktif
+                                                    </span>
+
+                                                <?php endif; ?>
+
+                                            </td>
+
+                                            <td>
+                                                <?= htmlspecialchars($row['created_at'] ?? '-'); ?>
+                                            </td>
+
+                                            <td class="text-end">
+
+                                                <div class="d-inline-flex gap-1">
+
+                                                    <a href="edit_anggota.php?id=<?= urlencode($row['id_anggota']); ?>"
+                                                        class="btn btn-outline-sage btn-sm"
+                                                        title="Edit">
+
+                                                        <i class="bi bi-pencil-square"></i>
+
+                                                    </a>
+
+                                                    <form method="POST"
+                                                        action="hapus_anggota.php"
+                                                        onsubmit="return confirm('Yakin ingin menghapus anggota ini?');">
+
+                                                        <input type="hidden"
+                                                            name="id_anggota"
+                                                            value="<?= htmlspecialchars($row['id_anggota']); ?>">
+
+                                                        <input type="hidden"
+                                                            name="csrf_token"
+                                                            value="<?= htmlspecialchars(generate_csrf_token()); ?>">
+
+                                                        <button type="submit"
+                                                            class="btn btn-outline-danger btn-sm"
+                                                            title="Hapus">
+
+                                                            <i class="bi bi-trash"></i>
+
+                                                        </button>
+
+                                                    </form>
+
+                                                </div>
+
+                                            </td>
+
+                                        </tr>
+
+                                    <?php endforeach; ?>
+
+                                <?php else: ?>
+
+                                    <tr>
+
+                                        <td colspan="7" class="text-center py-4 text-sage-muted">
+
+                                            <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+
+                                            Belum ada data anggota.
+
+                                        </td>
+
+                                    </tr>
+
+                                <?php endif; ?>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                    <div class="card-footer bg-transparent border-top py-3">
+
+                        <small class="text-sage-muted">
+                            Menampilkan <?= count($anggota); ?> data anggota.
+                        </small>
+
+                    </div>
+
+                </section>
+
+            </main>
+
+            <footer class="app-footer d-flex flex-column flex-sm-row justify-content-between gap-2">
+
+                <span>Koperasi Sekolah Mandiri &mdash; SMA Negeri 1 Harapan</span>
+
+                <span>Panel Admin Back Office</span>
+
+            </footer>
+
+        </div>
+
+    </div>
+
+    <!-- Modal Tambah Anggota -->
+    <div class="modal fade"
+        id="anggotaFormModal"
+        tabindex="-1"
+        aria-labelledby="anggotaFormModalLabel"
+        aria-hidden="true">
+
+        <div class="modal-dialog modal-dialog-centered">
+
+            <div class="modal-content">
+
+                <form action="tambah_anggota.php"
+                    method="POST"
+                    enctype="multipart/form-data">
+
+                    <div class="modal-header">
+
+                        <h5 class="modal-title fw-bold" id="anggotaFormModalLabel">
+
+                            <i class="bi bi-person-plus me-2 text-sage"></i>
+                            Tambah Anggota Baru
+
+                        </h5>
+
+                        <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal">
+                        </button>
+
+                    </div>
+
+                    <div class="modal-body">
+
+                        <!-- CSRF Token -->
+                        <input type="hidden"
+                            name="csrf_token"
+                            value="<?= htmlspecialchars(generate_csrf_token()); ?>">
+
+                        <div class="mb-3">
+
+                            <label for="no_anggota" class="form-label">
+                                Nomor Anggota
+                            </label>
+
+                            <input type="text"
+                                class="form-control"
+                                id="no_anggota"
+                                name="no_anggota"
+                                maxlength="30"
+                                required
+                                placeholder="Masukkan nomor anggota">
+
+                        </div>
+
+                        <div class="mb-3">
+
+                            <label for="nama_anggota" class="form-label">
+                                Nama Lengkap
+                            </label>
+
+                            <input type="text"
+                                class="form-control"
+                                id="nama_anggota"
+                                name="nama_anggota"
+                                maxlength="120"
+                                required
+                                placeholder="Masukkan nama anggota">
+
+                        </div>
+
+                        <!-- Input Foto Anggota -->
+                        <div class="mb-3">
+
+                            <label for="foto" class="form-label">
+                                Foto Anggota
+                            </label>
+
+                            <input type="file"
+                                class="form-control"
+                                id="foto"
+                                name="foto"
+                                accept=".jpg,.jpeg,.png,.gif">
+
+                            <small class="text-muted">
+                                Format JPG, PNG, atau GIF. Maksimal 2 MB.
+                            </small>
+
+                        </div>
+
+                        <div class="mb-3">
+
+                            <label for="status_aktif" class="form-label">
+                                Status Anggota
+                            </label>
+
+                            <select class="form-select"
+                                id="status_aktif"
+                                name="status_aktif"
+                                required>
+
+                                <option value="1">Aktif</option>
+                                <option value="0">Nonaktif</option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+                    <div class="modal-footer">
+
+                        <button type="button"
+                            class="btn btn-outline-sage btn-sm"
+                            data-bs-dismiss="modal">
+
+                            Batal
+
+                        </button>
+
+                        <button type="submit"
+                            class="btn btn-sage btn-sm">
+
+                            <i class="bi bi-check2 me-1"></i>
+                            Simpan Data
+
+                        </button>
+
+                    </div>
+
+                </form>
+
             </div>
-          </div>
 
-          <div class="table-responsive">
-            <table class="table table-sage">
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>NIS / NIP</th>
-                  <th>Nama Lengkap</th>
-                  <th>Jenis</th>
-                  <th>Kelas / Unit</th>
-                  <th>No. Telepon</th>
-                  <th>Status</th>
-                  <th class="text-end">Aksi</th>
-                </tr>
-              </thead>
-              <tbody id="anggotaTableBody"></tbody>
-            </table>
-          </div>
-
-          <div class="card-footer bg-transparent border-top d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 py-3">
-            <small class="text-sage-muted" id="paginationInfo">Menampilkan data...</small>
-            <nav aria-label="Pagination daftar anggota">
-              <ul class="pagination pagination-sm mb-0" id="paginationList"></ul>
-            </nav>
-          </div>
-        </section>
-
-        <div class="preview-banner mt-3">
-          <i class="bi bi-info-circle-fill text-sage me-1"></i>
-          <strong>Mode Preview Frontend:</strong> Tambah, edit, dan hapus hanya mengubah tampilan dummy sementara di memori browser dan tidak tersimpan ke database.
         </div>
-      </main>
 
-      <footer class="app-footer d-flex flex-column flex-sm-row justify-content-between gap-2">
-        <span>Koperasi Sekolah Mandiri &mdash; SMA Negeri 1 Harapan</span>
-        <span>Panel Admin Back Office (Frontend Preview)</span>
-      </footer>
     </div>
-  </div>
 
-  <!-- Modal Tambah / Edit Anggota -->
-  <div class="modal fade" id="anggotaFormModal" tabindex="-1" aria-labelledby="anggotaFormModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-      <div class="modal-content">
-        <form id="anggotaForm" class="needs-validation" novalidate>
-          <div class="modal-header">
-            <h5 class="modal-title fw-bold" id="anggotaFormModalLabel">Tambah Anggota Baru</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
-          </div>
-          <div class="modal-body">
-            <div class="row g-3">
-              <div class="col-md-6">
-                <label for="anggotaNisNip" class="form-label">NIS / NIP</label>
-                <input type="text" class="form-control" id="anggotaNisNip" required pattern="[0-9]{6,20}" placeholder="Contoh: 252610045">
-                <div class="invalid-feedback">Masukkan NIS/NIP berupa angka (6–20 digit).</div>
-              </div>
-              <div class="col-md-6">
-                <label for="anggotaNama" class="form-label">Nama Lengkap</label>
-                <input type="text" class="form-control" id="anggotaNama" required minlength="3" placeholder="Masukkan nama lengkap">
-                <div class="invalid-feedback">Nama lengkap minimal 3 karakter.</div>
-              </div>
-              <div class="col-md-4">
-                <label for="anggotaJenis" class="form-label">Jenis Anggota</label>
-                <select class="form-select" id="anggotaJenis" required>
-                  <option value="Siswa">Siswa</option>
-                  <option value="Guru">Guru</option>
-                  <option value="Staf">Staf</option>
-                </select>
-              </div>
-              <div class="col-md-4">
-                <label for="anggotaUnit" class="form-label">Kelas / Unit</label>
-                <input type="text" class="form-control" id="anggotaUnit" required placeholder="Contoh: XI IPA 2">
-                <div class="invalid-feedback">Kelas atau unit wajib diisi.</div>
-              </div>
-              <div class="col-md-4">
-                <label for="anggotaStatus" class="form-label">Status</label>
-                <select class="form-select" id="anggotaStatus" required>
-                  <option value="Aktif">Aktif</option>
-                  <option value="Nonaktif">Nonaktif</option>
-                </select>
-              </div>
-              <div class="col-md-6">
-                <label for="anggotaTelp" class="form-label">No. Telepon</label>
-                <input type="tel" class="form-control" id="anggotaTelp" required placeholder="Contoh: 0812-3456-7890">
-                <div class="invalid-feedback">Nomor telepon wajib diisi.</div>
-              </div>
-            </div>
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-outline-sage btn-sm" data-bs-dismiss="modal">Batal</button>
-            <button type="submit" class="btn btn-sage btn-sm"><i class="bi bi-check2 me-1"></i>Simpan Data</button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
-  <!-- Modal Detail -->
-  <div class="modal fade" id="detailModal" tabindex="-1" aria-labelledby="detailModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title fw-bold" id="detailModalLabel"><i class="bi bi-person-lines-fill me-2 text-sage"></i>Detail Anggota</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
-        </div>
-        <div class="modal-body" id="detailModalBody"></div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-outline-sage btn-sm" data-bs-dismiss="modal">Tutup</button>
-        </div>
-      </div>
-    </div>
-  </div>
+    <script src="../../../assets/js/app.js"></script>
 
-  <!-- Modal Konfirmasi Hapus -->
-  <div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-sm">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title fw-bold text-danger" id="deleteModalLabel"><i class="bi bi-exclamation-triangle me-2"></i>Hapus Data</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
-        </div>
-        <div class="modal-body small">
-          Hapus <strong id="deleteItemName">data ini</strong> dari tampilan preview?
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Batal</button>
-          <button type="button" class="btn btn-danger btn-sm" id="confirmDeleteBtn">Hapus</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="../../../assets/js/data.js"></script>
-  <script src="../../../assets/js/app.js"></script>
-  <script src="../../../assets/js/admin-anggota.js"></script>
 </body>
 
 </html>
