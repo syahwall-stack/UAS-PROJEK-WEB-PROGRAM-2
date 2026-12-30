@@ -71,3 +71,8 @@ ALTER TABLE kategori
   ADD kode_kategori VARCHAR(20) NOT NULL UNIQUE AFTER id_kategori,
   ADD deskripsi TEXT DEFAULT NULL,
   ADD status ENUM('Aktif','Nonaktif') NOT NULL DEFAULT 'Aktif';
+
+  ALTER TABLE kategori
+  DROP COLUMN gambar,
+  ADD COLUMN stok_produk INT UNSIGNED NOT NULL DEFAULT 0 AFTER nama_kategori;
+  

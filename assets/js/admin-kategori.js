@@ -15,11 +15,10 @@
   };
 
   document.addEventListener('DOMContentLoaded', () => {
-    const data = window.KoperasiData;
     const app = window.KoperasiApp;
-    if (!data || !app) return;
+    if (!app) return;
 
-    state.items = data.categories.map((c) => ({ ...c }));
+    state.items = window.kategoriData || [];
 
     const searchInput = document.getElementById('searchKategori');
     const statusSelect = document.getElementById('filterStatus');
@@ -41,34 +40,18 @@
       app.showToast('Filter pencarian kategori telah direset.', 'info', 'Filter');
     });
 
-    addBtn?.addEventListener('click', () => openFormModal(null, app));
+      document.getElementById('kategoriFormModal').addEventListener('show.bs.modal', (e) => {
+      if (e.relatedTarget !== addBtn) return; // edit diurus openFormModal
+      app.resetFormValidation(formEl);
+      state.editingKode = null;
+      document.getElementById('kategoriId').value = 0;
+      document.getElementById('kategoriKode').readOnly = false;
+      document.getElementById('kategoriFormModalLabel').textContent = 'Tambah Kategori Baru';
+    });
 
-    app.attachFormValidation(formEl, () => {
-      const payload = {
-        kode: document.getElementById('kategoriKode').value.trim().toUpperCase(),
-        nama: document.getElementById('kategoriNama').value.trim(),
-        deskripsi: document.getElementById('kategoriDeskripsi').value.trim(),
-        status: document.getElementById('kategoriStatus').value
-      };
-
-      if (state.editingKode) {
-        const idx = state.items.findIndex((i) => i.kode === state.editingKode);
-        if (idx !== -1) {
-          state.items[idx] = { ...state.items[idx], ...payload };
-          app.showToast(`Perubahan kategori "${payload.nama}" ditampilkan di preview (tidak tersimpan ke database).`, 'success', 'Kategori Diperbarui');
-        }
-      } else {
-        if (state.items.some((i) => i.kode === payload.kode)) {
-          app.showToast(`Kode kategori "${payload.kode}" sudah digunakan.`, 'danger', 'Duplikasi Kode');
-          return;
-        }
-        state.items.unshift({ ...payload, jumlahProduk: 0 });
-        state.page = 1;
-        app.showToast(`Kategori "${payload.nama}" ditambahkan ke preview (tidak tersimpan ke database).`, 'success', 'Kategori Ditambahkan');
-      }
-
-      window.bootstrap.Modal.getOrCreateInstance(document.getElementById('kategoriFormModal')).hide();
-      render(app);
+      formEl?.addEventListener('submit', (e) => {
+      if (!formEl.checkValidity()) e.preventDefault(); // valid = dikirim ke PHP
+      formEl.classList.add('was-validated');
     });
 
     confirmDeleteBtn?.addEventListener('click', () => {
@@ -160,6 +143,7 @@
     const titleEl = document.getElementById('kategoriFormModalLabel');
     const kodeInput = document.getElementById('kategoriKode');
     app.resetFormValidation(formEl);
+    document.getElementById('kategoriId').value = cat ? cat.id : 0;
 
     if (cat) {
       state.editingKode = cat.kode;
