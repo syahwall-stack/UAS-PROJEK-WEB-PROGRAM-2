@@ -422,7 +422,7 @@ function build_page_url(int $p): string
         const produk = k.produk.map((p) =>
           `<li class="list-group-item d-flex justify-content-between px-0">
              <span>${app.escapeHtml(p.nama_produk)}</span>
-             <span class="text-sage-muted">${app.formatRupiah(p.harga)} (stok ${app.escapeHtml(p.stok)})</span>
+             <span class="text-sage-muted">Harga jual: ${app.formatRupiah(p.harga_jual)} (stok ${app.escapeHtml(p.stok)})</span>
            </li>`).join('');
 
         $('detailModalBody').innerHTML = `
