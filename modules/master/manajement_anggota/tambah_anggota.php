@@ -6,6 +6,7 @@ require_role('admin');
 
 require_once '../../../config/database.php';
 require_once '../../../includes/csrf.php';
+require_once '../../../includes/upload.php';
 
 // Memastikan hanya menerima POST
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -52,21 +53,32 @@ if ($no_anggota === '' || $nama_anggota === '') {
             $_SESSION['user_message'] = 'Nomor anggota sudah digunakan.';
         } else {
 
-            // Menyimpan data anggota
-            $insert = $pdo->prepare("
-                INSERT INTO anggota
-                (no_anggota, nama_anggota, status_aktif)
-                VALUES
-                (:no_anggota, :nama_anggota, :status_aktif)
-            ");
+            // Mengunggah foto anggota
+            $upload = upload_file($_FILES['foto'] ?? [], 'anggota');
 
-            $insert->execute([
-                ':no_anggota' => $no_anggota,
-                ':nama_anggota' => $nama_anggota,
-                ':status_aktif' => $status_aktif
-            ]);
+            if (!$upload['success']) {
+                $_SESSION['user_message'] = $upload['error'];
+            } else {
 
-            $_SESSION['user_message'] = 'Anggota berhasil ditambahkan.';
+                $foto = $upload['filename'];
+
+                // Menyimpan data anggota
+                $insert = $pdo->prepare("
+                    INSERT INTO anggota
+                    (no_anggota, nama_anggota, status_aktif, foto)
+                    VALUES
+                    (:no_anggota, :nama_anggota, :status_aktif, :foto)
+                ");
+
+                $insert->execute([
+                    ':no_anggota' => $no_anggota,
+                    ':nama_anggota' => $nama_anggota,
+                    ':status_aktif' => $status_aktif,
+                    ':foto' => $foto
+                ]);
+
+                $_SESSION['user_message'] = 'Anggota berhasil ditambahkan.';
+            }
         }
 
     } catch (PDOException $e) {

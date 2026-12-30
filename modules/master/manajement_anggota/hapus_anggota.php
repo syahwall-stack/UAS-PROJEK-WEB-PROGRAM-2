@@ -6,6 +6,7 @@ require_role('admin');
 
 require_once '../../../config/database.php';
 require_once '../../../includes/csrf.php';
+require_once '../../../includes/upload.php';
 
 // Hanya menerima request POST
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -33,16 +34,18 @@ if (!$id) {
 
 try {
 
-    // Memeriksa keberadaan anggota
+    // Mengambil data anggota termasuk nama foto
     $check = $pdo->prepare("
-        SELECT id_anggota
+        SELECT id_anggota, foto
         FROM anggota
         WHERE id_anggota = :id
     ");
 
     $check->execute([':id' => $id]);
 
-    if (!$check->fetch()) {
+    $anggota = $check->fetch(PDO::FETCH_ASSOC);
+
+    if (!$anggota) {
 
         $_SESSION['user_message'] = 'Data anggota tidak ditemukan.';
 
@@ -55,6 +58,9 @@ try {
         ");
 
         $delete->execute([':id' => $id]);
+
+        // Menghapus foto setelah data berhasil dihapus
+        delete_uploaded_file($anggota['foto'], 'anggota');
 
         $_SESSION['user_message'] = 'Data anggota berhasil dihapus.';
     }

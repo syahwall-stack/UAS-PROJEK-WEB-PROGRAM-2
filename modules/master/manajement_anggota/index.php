@@ -183,6 +183,7 @@ $anggota = $stmt->fetchAll(PDO::FETCH_ASSOC);
                             <thead>
                                 <tr>
                                     <th>ID</th>
+                                    <th>Foto</th>
                                     <th>No. Anggota</th>
                                     <th>Nama Anggota</th>
                                     <th>Status</th>
@@ -201,6 +202,22 @@ $anggota = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
                                             <td>
                                                 <?= htmlspecialchars($row['id_anggota']); ?>
+                                            </td>
+
+                                            <td>
+                                                <?php if (!empty($row['foto'])): ?>
+
+                                                    <img src="../../../uploads/anggota/<?= htmlspecialchars(rawurlencode($row['foto'])); ?>"
+                                                        alt="Foto <?= htmlspecialchars($row['nama_anggota']); ?>"
+                                                        width="45"
+                                                        height="45"
+                                                        style="object-fit: cover; border-radius: 50%;">
+
+                                                <?php else: ?>
+
+                                                    <i class="bi bi-person-circle fs-3 text-secondary"></i>
+
+                                                <?php endif; ?>
                                             </td>
 
                                             <td class="fw-semibold">
@@ -279,7 +296,7 @@ $anggota = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
                                     <tr>
 
-                                        <td colspan="6" class="text-center py-4 text-sage-muted">
+                                        <td colspan="7" class="text-center py-4 text-sage-muted">
 
                                             <i class="bi bi-inbox fs-3 d-block mb-2"></i>
 
@@ -332,7 +349,9 @@ $anggota = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
             <div class="modal-content">
 
-                <form action="tambah_anggota.php" method="POST">
+                <form action="tambah_anggota.php"
+                    method="POST"
+                    enctype="multipart/form-data">
 
                     <div class="modal-header">
 
@@ -386,6 +405,25 @@ $anggota = $stmt->fetchAll(PDO::FETCH_ASSOC);
                                 maxlength="120"
                                 required
                                 placeholder="Masukkan nama anggota">
+
+                        </div>
+
+                        <!-- Input Foto Anggota -->
+                        <div class="mb-3">
+
+                            <label for="foto" class="form-label">
+                                Foto Anggota
+                            </label>
+
+                            <input type="file"
+                                class="form-control"
+                                id="foto"
+                                name="foto"
+                                accept=".jpg,.jpeg,.png,.gif">
+
+                            <small class="text-muted">
+                                Format JPG, PNG, atau GIF. Maksimal 2 MB.
+                            </small>
 
                         </div>
 

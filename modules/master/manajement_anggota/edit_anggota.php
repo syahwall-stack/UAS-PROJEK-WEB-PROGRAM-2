@@ -6,6 +6,7 @@ require_role('admin');
 
 require_once '../../../config/database.php';
 require_once '../../../includes/csrf.php';
+require_once '../../../includes/upload.php';
 
 // Mengambil ID anggota
 $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
@@ -78,26 +79,49 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             } else {
 
-                // Memperbarui data anggota
-                $update = $pdo->prepare("
-                    UPDATE anggota
-                    SET no_anggota = :no,
-                        nama_anggota = :nama,
-                        status_aktif = :status
-                    WHERE id_anggota = :id
-                ");
+                // Mengunggah foto baru jika dipilih
+                $upload = upload_file($_FILES['foto'] ?? [], 'anggota');
 
-                $update->execute([
-                    ':no' => $no_anggota,
-                    ':nama' => $nama_anggota,
-                    ':status' => $status_aktif,
-                    ':id' => $id
-                ]);
+                if (!$upload['success']) {
 
-                $_SESSION['user_message'] = 'Data anggota berhasil diperbarui.';
+                    $_SESSION['user_message'] = $upload['error'];
 
-                header('Location: index.php');
-                exit;
+                } else {
+
+                    $fotoLama = $anggota['foto'] ?? null;
+                    $fotoBaru = $upload['filename'];
+
+                    // Jika tidak memilih foto baru, gunakan foto lama
+                    $foto = $fotoBaru ?? $fotoLama;
+
+                    // Memperbarui data anggota
+                    $update = $pdo->prepare("
+                        UPDATE anggota
+                        SET no_anggota = :no,
+                            nama_anggota = :nama,
+                            status_aktif = :status,
+                            foto = :foto
+                        WHERE id_anggota = :id
+                    ");
+
+                    $update->execute([
+                        ':no' => $no_anggota,
+                        ':nama' => $nama_anggota,
+                        ':status' => $status_aktif,
+                        ':foto' => $foto,
+                        ':id' => $id
+                    ]);
+
+                    // Menghapus foto lama setelah foto baru berhasil disimpan
+                    if ($fotoBaru !== null && !empty($fotoLama)) {
+                        delete_uploaded_file($fotoLama, 'anggota');
+                    }
+
+                    $_SESSION['user_message'] = 'Data anggota berhasil diperbarui.';
+
+                    header('Location: index.php');
+                    exit;
+                }
             }
 
         } catch (PDOException $e) {
@@ -162,7 +186,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                     <?php endif; ?>
 
-                    <form method="POST">
+                    <form method="POST" enctype="multipart/form-data">
 
                         <input type="hidden"
                             name="csrf_token"
@@ -191,6 +215,48 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 maxlength="120"
                                 required
                                 value="<?= htmlspecialchars($anggota['nama_anggota']); ?>">
+
+                        </div>
+
+                        <!-- Foto Anggota -->
+                        <div class="mb-3">
+
+                            <label class="form-label">Foto Anggota Saat Ini</label>
+
+                            <div class="mb-2">
+
+                                <?php if (!empty($anggota['foto'])): ?>
+
+                                    <img src="../../../uploads/anggota/<?= htmlspecialchars(rawurlencode($anggota['foto'])); ?>"
+                                        alt="Foto anggota"
+                                        width="100"
+                                        height="100"
+                                        style="object-fit: cover; border-radius: 10px;">
+
+                                <?php else: ?>
+
+                                    <p class="text-muted small mb-0">
+                                        Belum ada foto anggota.
+                                    </p>
+
+                                <?php endif; ?>
+
+                            </div>
+
+                            <label for="foto" class="form-label">
+                                Ganti Foto Anggota
+                            </label>
+
+                            <input type="file"
+                                name="foto"
+                                id="foto"
+                                class="form-control"
+                                accept=".jpg,.jpeg,.png,.gif">
+
+                            <small class="text-muted">
+                                Format JPG, PNG, atau GIF. Maksimal 2 MB.
+                                Kosongkan jika tidak ingin mengganti foto.
+                            </small>
 
                         </div>
 
