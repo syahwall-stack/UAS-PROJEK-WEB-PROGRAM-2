@@ -79,24 +79,10 @@ INSERT INTO users (id, nama_lengkap, username, password, role) VALUES
 (1, 'Administrator Koperasi', 'admin', 'admin123', 'admin'),
 (2, 'Kasir Utama', 'kasir1', 'kasir123', 'kasir');
 
-INSERT INTO anggota (id_anggota, no_anggota, nama_anggota) VALUES
-(1, 'AGT-001', 'Raka Mahendra'),
-(2, 'AGT-002', 'Nadia Putri');
+ALTER TABLE anggota ADD foto VARCHAR(255) DEFAULT NULL;
+ALTER TABLE kategori ADD gambar VARCHAR(255) DEFAULT NULL;
 
-INSERT INTO kategori (id_kategori, kode_kategori, nama_kategori, deskripsi) VALUES
-(1, 'KAT-01', 'Alat Tulis', 'Perlengkapan tulis siswa'),
-(2, 'KAT-02', 'Minuman', 'Minuman kemasan');
-
-INSERT INTO produk (id_produk, id_kategori, kode_produk, nama_produk, satuan, harga_beli, harga_jual, stok) VALUES
-(1, 1, 'PRD-001', 'Pulpen Hitam', 'pcs', 3000, 4000, 50),
-(2, 1, 'PRD-002', 'Buku Tulis', 'pcs', 4800, 6000, 30),
-(3, 2, 'PRD-003', 'Air Mineral', 'btl', 3000, 4000, 24);
-
-INSERT INTO transaksi (id_transaksi, no_invoice, id_anggota, id_kasir, subtotal, diskon, total_bayar, metode_pembayaran, uang_dibayar, kembalian) VALUES
-(1, 'TRX-20261230-001', 1, 2, 14000, 700, 13300, 'tunai', 20000, 6700),
-(2, 'TRX-20261230-002', NULL, 2, 8000, 0, 8000, 'non_tunai', 8000, 0);
-
-INSERT INTO detail_transaksi (id_transaksi, id_produk, qty, harga_satuan, subtotal) VALUES
-(1, 1, 2, 4000, 8000),
-(1, 2, 1, 6000, 6000),
-(2, 3, 2, 4000, 8000);
+ALTER TABLE kategori
+  ADD kode_kategori VARCHAR(20) NOT NULL UNIQUE AFTER id_kategori,
+  ADD deskripsi TEXT DEFAULT NULL,
+  ADD status ENUM('Aktif','Nonaktif') NOT NULL DEFAULT 'Aktif';
