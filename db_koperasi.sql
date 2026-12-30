@@ -66,3 +66,8 @@ INSERT INTO users (nama_lengkap, username, password, role) VALUES
 
 ALTER TABLE anggota ADD foto VARCHAR(255) DEFAULT NULL;
 ALTER TABLE kategori ADD gambar VARCHAR(255) DEFAULT NULL;
+
+ALTER TABLE kategori
+  ADD kode_kategori VARCHAR(20) NOT NULL UNIQUE AFTER id_kategori,
+  ADD deskripsi TEXT DEFAULT NULL,
+  ADD status ENUM('Aktif','Nonaktif') NOT NULL DEFAULT 'Aktif';
