@@ -118,7 +118,13 @@ $offset = ($page - 1) * $perPage;
 
 //Data kategori halaman ini + jumlah produk per kategori
 $stmt = $pdo->prepare(
-  "SELECT k.id_kategori, k.kode_kategori, k.nama_kategori, k.deskripsi, k.status, k.stok_produk, COUNT(p.id_produk) AS jumlah_produk FROM kategori k LEFT JOIN produk p ON p.id_kategori = k.id_kategori $whereSql GROUP BY k.id_kategori ORDER BY k.nama_kategori ASC LIMIT :limit OFFSET :offset"
+  "SELECT k.id_kategori, k.kode_kategori, k.nama_kategori, k.deskripsi, k.status, COALESCE(SUM(p.stok), 0) AS stok_produk, COUNT(p.id_produk) AS jumlah_produk
+   FROM kategori k
+   LEFT JOIN produk p ON k.id_kategori = p.id_kategori
+   $whereSql
+   GROUP BY k.id_kategori, k.kode_kategori, k.nama_kategori, k.deskripsi, k.status
+   ORDER BY k.nama_kategori ASC
+   LIMIT :limit OFFSET :offset"
 );
 foreach ($params as $key => $val) {
   $stmt->bindValue($key, $val);
