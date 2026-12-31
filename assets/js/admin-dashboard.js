@@ -1,137 +1,221 @@
 /**
- * Koperasi Sekolah Mandiri — Admin Dashboard Script
- * Mengelola KPI ringkasan, grafik pendapatan interaktif (Chart.js + fallback),
- * daftar stok menipis, tabel transaksi terbaru, dan modal detail.
+ * Dashboard Admin Koperasi
+ * Seluruh data berasal dari PHP/MySQL melalui window.dashboardData.
  */
 (function () {
   'use strict';
 
-  let revenueChartInstance = null;
+  let revenueChart = null;
 
-  document.addEventListener('DOMContentLoaded', () => {
-    const data = window.KoperasiData;
-    const app = window.KoperasiApp;
-    if (!data || !app) return;
+  document.addEventListener('DOMContentLoaded', function () {
+    const data = window.dashboardData;
 
-    renderKpis(data, app);
-    renderLowStock(data, app);
-    renderRecentTransactions(data, app);
-    initRevenueChart(data, app);
-  });
-
-  function renderKpis(data, app) {
-    const totalProdukEl = document.getElementById('kpiTotalProduk');
-    const totalAnggotaEl = document.getElementById('kpiTotalAnggota');
-    const totalTrxEl = document.getElementById('kpiTotalTransaksi');
-    const totalPendapatanEl = document.getElementById('kpiTotalPendapatan');
-    const lowStockCountBadge = document.getElementById('lowStockCountBadge');
-
-    const lowStockItems = data.products.filter((p) => p.stok < p.minStok);
-    const activeMembers = data.members.filter((m) => m.status === 'Aktif').length;
-    const completedTrxToday = data.transactions.filter((t) => t.tanggal === '2026-12-25' && t.status === 'Selesai').length;
-    const totalRevenue6M = data.revenueSeries['6-bulan'].values.reduce((sum, v) => sum + v, 0);
-
-    // Menampilkan angka representatif dummy koperasi
-    if (totalProdukEl) totalProdukEl.textContent = String(data.products.length);
-    if (totalAnggotaEl) totalAnggotaEl.textContent = String(data.members.length);
-    if (totalTrxEl) totalTrxEl.textContent = String(data.transactions.length);
-    if (totalPendapatanEl) totalPendapatanEl.textContent = app.formatRupiah(totalRevenue6M);
-    if (lowStockCountBadge) lowStockCountBadge.textContent = `${lowStockItems.length} Produk`;
-
-    const metaMembersEl = document.getElementById('kpiAnggotaMeta');
-    if (metaMembersEl) metaMembersEl.textContent = `${activeMembers} anggota aktif dari ${data.members.length} sampel`;
-
-    const metaTrxEl = document.getElementById('kpiTransaksiMeta');
-    if (metaTrxEl) metaTrxEl.textContent = `${completedTrxToday} transaksi selesai hari ini`;
-  }
-
-  function renderLowStock(data, app) {
-    const container = document.getElementById('lowStockList');
-    if (!container) return;
-
-    const items = data.products
-      .filter((p) => p.stok < p.minStok)
-      .sort((a, b) => a.stok - b.stok);
-
-    if (items.length === 0) {
-      container.innerHTML = `<div class="empty-state py-4"><i class="bi bi-check-circle d-block"></i><p class="mb-0">Seluruh stok produk dalam kondisi aman.</p></div>`;
+    if (!data) {
+      console.error('Data dashboard tidak ditemukan. Periksa window.dashboardData di index.php.');
       return;
     }
 
-    container.innerHTML = items.map((p) => {
-      const status = data.getStockStatus(p);
+    renderKpis(data);
+    renderLowStock(data);
+    renderRecentTransactions(data);
+    initRevenueChart(data);
+    initPeriodSelect();
+  });
+
+  function formatRupiah(value) {
+    return 'Rp ' + Number(value || 0).toLocaleString('id-ID');
+  }
+
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, function (char) {
+      return ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+      })[char];
+    });
+  }
+
+  function formatDate(value) {
+    if (!value) return '-';
+    const normalized = String(value).replace(' ', 'T');
+    const date = new Date(normalized);
+    if (Number.isNaN(date.getTime())) return escapeHtml(value);
+
+    return date.toLocaleDateString('id-ID', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric'
+    });
+  }
+
+  function renderKpis(data) {
+    const kpi = data.kpi || {};
+
+    setText('kpiTotalProduk', kpi.totalProduk);
+    setText('kpiTotalAnggota', kpi.totalAnggota);
+    setText('kpiTotalTransaksi', kpi.totalTransaksi);
+    setText('kpiTotalPendapatan', formatRupiah(kpi.totalPendapatan));
+    setText('kpiAnggotaMeta', `${kpi.anggotaAktif || 0} anggota aktif dari ${kpi.totalAnggota || 0} anggota`);
+    setText('kpiTransaksiMeta', `${kpi.transaksiHariIni || 0} transaksi selesai hari ini`);
+    setText('lowStockCountBadge', `${(data.lowStockProducts || []).length} Produk`);
+  }
+
+  function setText(id, value) {
+    const element = document.getElementById(id);
+    if (element && value !== undefined && value !== null) {
+      element.textContent = String(value);
+    }
+  }
+
+  function renderLowStock(data) {
+    const container = document.getElementById('lowStockList');
+    if (!container) return;
+
+    const products = data.lowStockProducts || [];
+
+    if (products.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state py-4 text-center">
+          <i class="bi bi-check-circle d-block fs-2 mb-2"></i>
+          <p class="mb-0">Seluruh stok produk dalam kondisi aman.</p>
+        </div>`;
+      return;
+    }
+
+    container.innerHTML = products.map(function (product) {
+      const stock = Number(product.stok || 0);
+      const badgeClass = stock <= 0 ? 'badge-soft-danger' : 'badge-soft-warning';
+      const status = stock <= 0 ? 'Habis' : 'Stok menipis';
+
       return `
         <div class="stock-alert-item">
           <div class="d-flex align-items-center gap-3 min-w-0">
-            <span class="pos-product-thumb flex-shrink-0"><i class="bi ${app.escapeHtml(p.icon)}"></i></span>
+            <span class="pos-product-thumb flex-shrink-0">
+              <i class="bi bi-box-seam"></i>
+            </span>
             <div class="min-w-0">
-              <p class="mb-0 fw-semibold text-truncate">${app.escapeHtml(p.nama)}</p>
-              <small class="text-sage-muted">${app.escapeHtml(p.sku)} &bull; Min. ${p.minStok} ${app.escapeHtml(p.satuan)}</small>
+              <p class="mb-0 fw-semibold text-truncate">${escapeHtml(product.nama)}</p>
+              <small class="text-sage-muted">
+                ${escapeHtml(product.kode)} &bull; Satuan ${escapeHtml(product.satuan)}
+              </small>
             </div>
           </div>
           <div class="text-end flex-shrink-0">
-            <div class="fw-bold small mb-1">${p.stok} ${app.escapeHtml(p.satuan)}</div>
-            <span class="badge ${status.badgeClass}">${status.label}</span>
+            <div class="fw-bold small mb-1">${stock} ${escapeHtml(product.satuan)}</div>
+            <span class="badge ${badgeClass}">${status}</span>
           </div>
-        </div>
-      `;
+        </div>`;
     }).join('');
   }
 
-  function renderRecentTransactions(data, app) {
+  function renderRecentTransactions(data) {
     const tbody = document.getElementById('dashboardRecentTrxBody');
     if (!tbody) return;
 
-    const recent = data.transactions.slice(0, 5);
-    tbody.innerHTML = recent.map((trx) => `
-      <tr>
-        <td class="fw-semibold">${app.escapeHtml(trx.kode)}</td>
-        <td><span class="text-nowrap">${app.formatDateID(trx.tanggal)}, ${app.escapeHtml(trx.waktu)}</span></td>
-        <td>${app.escapeHtml(trx.pembeli)}</td>
-        <td>${app.escapeHtml(trx.kasir)}</td>
-        <td><span class="badge badge-soft-neutral">${app.escapeHtml(trx.metode)}</span></td>
-        <td class="fw-semibold text-nowrap">${app.formatRupiah(trx.total)}</td>
-        <td><span class="badge ${app.getTransactionBadgeClass(trx.status)}">${app.escapeHtml(trx.status)}</span></td>
-        <td class="text-end">
-          <button type="button" class="btn btn-sm btn-outline-sage" data-trx-detail="${app.escapeHtml(trx.kode)}">
-            <i class="bi bi-eye me-1"></i>Detail
-          </button>
-        </td>
-      </tr>
-    `).join('');
+    const transactions = data.recentTransactions || [];
 
-    tbody.querySelectorAll('[data-trx-detail]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const kode = btn.getAttribute('data-trx-detail');
-        const trx = data.transactions.find((t) => t.kode === kode);
-        if (trx) openTransactionDetailModal(trx, app);
+    if (transactions.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="8" class="text-center text-sage-muted py-4">
+            Belum ada transaksi.
+          </td>
+        </tr>`;
+      return;
+    }
+
+    tbody.innerHTML = transactions.map(function (trx) {
+      const statusClass = trx.status === 'Selesai'
+        ? 'badge-soft-success'
+        : 'badge-soft-danger';
+
+      const paymentClass = trx.metode === 'Tunai'
+        ? 'badge-soft-neutral'
+        : 'badge-sage';
+
+      return `
+        <tr>
+          <td class="fw-semibold">${escapeHtml(trx.kode)}</td>
+          <td><span class="text-nowrap">${formatDate(trx.tanggal)}</span></td>
+          <td>${escapeHtml(trx.pembeli)}</td>
+          <td>${escapeHtml(trx.kasir)}</td>
+          <td><span class="badge ${paymentClass}">${escapeHtml(trx.metode)}</span></td>
+          <td class="fw-semibold text-nowrap">${formatRupiah(trx.total)}</td>
+          <td><span class="badge ${statusClass}">${escapeHtml(trx.status)}</span></td>
+          <td class="text-end">
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-sage"
+              data-trx-detail="${Number(trx.id)}">
+              <i class="bi bi-eye me-1"></i>Detail
+            </button>
+          </td>
+        </tr>`;
+    }).join('');
+
+    tbody.querySelectorAll('[data-trx-detail]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        const id = Number(button.dataset.trxDetail);
+        const transaction = transactions.find(function (item) {
+          return Number(item.id) === id;
+        });
+
+        if (transaction) openTransactionDetail(transaction);
       });
     });
   }
 
-  function openTransactionDetailModal(trx, app) {
-    const modalEl = document.getElementById('trxDetailModal');
-    const bodyEl = document.getElementById('trxDetailModalBody');
-    if (!modalEl || !bodyEl) return;
+  function openTransactionDetail(trx) {
+    const modalElement = document.getElementById('trxDetailModal');
+    const bodyElement = document.getElementById('trxDetailModalBody');
 
-    const rowsHtml = trx.items.map((item) => `
-      <tr>
-        <td>${app.escapeHtml(item.nama)}</td>
-        <td class="text-end">${app.formatRupiah(item.harga)}</td>
-        <td class="text-center">${item.qty}</td>
-        <td class="text-end fw-semibold">${app.formatRupiah(item.harga * item.qty)}</td>
-      </tr>
-    `).join('');
+    if (!modalElement || !bodyElement) return;
 
-    bodyEl.innerHTML = `
+    const items = trx.items || [];
+
+    const itemRows = items.length
+      ? items.map(function (item) {
+          return `
+            <tr>
+              <td>${escapeHtml(item.nama)}</td>
+              <td class="text-end">${formatRupiah(item.harga)}</td>
+              <td class="text-center">${Number(item.qty)}</td>
+              <td class="text-end fw-semibold">${formatRupiah(item.subtotal)}</td>
+            </tr>`;
+        }).join('')
+      : `<tr><td colspan="4" class="text-center text-sage-muted">Rincian barang tidak tersedia.</td></tr>`;
+
+    bodyElement.innerHTML = `
       <div class="row g-3 mb-3 small">
-        <div class="col-6 col-md-4"><span class="text-sage-muted d-block">No. Transaksi</span><strong>${app.escapeHtml(trx.kode)}</strong></div>
-        <div class="col-6 col-md-4"><span class="text-sage-muted d-block">Tanggal</span><strong>${app.formatDateID(trx.tanggal)}, ${app.escapeHtml(trx.waktu)}</strong></div>
-        <div class="col-6 col-md-4"><span class="text-sage-muted d-block">Status</span><span class="badge ${app.getTransactionBadgeClass(trx.status)}">${app.escapeHtml(trx.status)}</span></div>
-        <div class="col-6 col-md-4"><span class="text-sage-muted d-block">Pembeli</span><strong>${app.escapeHtml(trx.pembeli)}</strong></div>
-        <div class="col-6 col-md-4"><span class="text-sage-muted d-block">Kasir</span><strong>${app.escapeHtml(trx.kasir)}</strong></div>
-        <div class="col-6 col-md-4"><span class="text-sage-muted d-block">Metode</span><strong>${app.escapeHtml(trx.metode)}</strong></div>
+        <div class="col-6 col-md-4">
+          <span class="text-sage-muted d-block">No. Transaksi</span>
+          <strong>${escapeHtml(trx.kode)}</strong>
+        </div>
+        <div class="col-6 col-md-4">
+          <span class="text-sage-muted d-block">Tanggal</span>
+          <strong>${formatDate(trx.tanggal)}</strong>
+        </div>
+        <div class="col-6 col-md-4">
+          <span class="text-sage-muted d-block">Status</span>
+          <strong>${escapeHtml(trx.status)}</strong>
+        </div>
+        <div class="col-6 col-md-4">
+          <span class="text-sage-muted d-block">Pembeli</span>
+          <strong>${escapeHtml(trx.pembeli)}</strong>
+        </div>
+        <div class="col-6 col-md-4">
+          <span class="text-sage-muted d-block">Kasir</span>
+          <strong>${escapeHtml(trx.kasir)}</strong>
+        </div>
+        <div class="col-6 col-md-4">
+          <span class="text-sage-muted d-block">Metode</span>
+          <strong>${escapeHtml(trx.metode)}</strong>
+        </div>
       </div>
+
       <div class="table-responsive border rounded">
         <table class="table table-sage table-sm mb-0">
           <thead>
@@ -142,42 +226,70 @@
               <th class="text-end">Subtotal</th>
             </tr>
           </thead>
-          <tbody>${rowsHtml}</tbody>
+          <tbody>${itemRows}</tbody>
           <tfoot class="table-light">
-            <tr><th colspan="3" class="text-end">Total Pembayaran</th><th class="text-end">${app.formatRupiah(trx.total)}</th></tr>
-            <tr><td colspan="3" class="text-end text-sage-muted">Uang Dibayar</td><td class="text-end">${app.formatRupiah(trx.bayar)}</td></tr>
-            <tr><td colspan="3" class="text-end text-sage-muted">Kembalian</td><td class="text-end">${app.formatRupiah(trx.kembalian)}</td></tr>
+            <tr>
+              <th colspan="3" class="text-end">Total Pembayaran</th>
+              <th class="text-end">${formatRupiah(trx.total)}</th>
+            </tr>
+            <tr>
+              <td colspan="3" class="text-end text-sage-muted">Uang Dibayar</td>
+              <td class="text-end">${formatRupiah(trx.bayar)}</td>
+            </tr>
+            <tr>
+              <td colspan="3" class="text-end text-sage-muted">Kembalian</td>
+              <td class="text-end">${formatRupiah(trx.kembalian)}</td>
+            </tr>
           </tfoot>
         </table>
-      </div>
-    `;
+      </div>`;
 
-    const modal = window.bootstrap.Modal.getOrCreateInstance(modalEl);
-    modal.show();
+    if (window.bootstrap && window.bootstrap.Modal) {
+      window.bootstrap.Modal.getOrCreateInstance(modalElement).show();
+    } else {
+      console.error('Bootstrap Modal belum dimuat.');
+    }
   }
 
-  function initRevenueChart(data, app) {
-    const selectEl = document.getElementById('chartPeriodSelect');
-    const subtitleEl = document.getElementById('chartSubtitle');
+  function initRevenueChart(data) {
+    const select = document.getElementById('chartPeriodSelect');
     const chartWrap = document.getElementById('revenueChartWrap');
+    const subtitle = document.getElementById('chartSubtitle');
+
     if (!chartWrap) return;
 
-    function drawChart(periodKey) {
-      const series = data.revenueSeries[periodKey] || data.revenueSeries['6-bulan'];
-      if (subtitleEl) subtitleEl.textContent = `${series.title} (${series.subtitle})`;
+    const seriesMap = data.chartSeries || {};
+
+    function drawChart(period) {
+      const series = seriesMap[String(period)] || seriesMap['6'];
+      if (!series) {
+        chartWrap.innerHTML = '<p class="text-danger">Data grafik tidak tersedia.</p>';
+        return;
+      }
+
+      if (subtitle) {
+        subtitle.textContent = `${series.title} (${series.subtitle})`;
+      }
+
+      const total = (series.values || []).reduce(function (sum, value) {
+        return sum + Number(value || 0);
+      }, 0);
+      setText('kpiTotalPendapatan', formatRupiah(total));
+
+      if (revenueChart) {
+        revenueChart.destroy();
+        revenueChart = null;
+      }
 
       if (typeof window.Chart === 'undefined') {
-        app.renderFallbackBarChart(chartWrap, series.labels, series.values);
+        renderFallbackChart(chartWrap, series.labels, series.values);
         return;
       }
 
       chartWrap.innerHTML = '<canvas id="revenueChartCanvas" aria-label="Grafik pendapatan interaktif"></canvas>';
       const canvas = document.getElementById('revenueChartCanvas');
-      if (revenueChartInstance) {
-        revenueChartInstance.destroy();
-      }
 
-      revenueChartInstance = new window.Chart(canvas, {
+      revenueChart = new window.Chart(canvas, {
         type: 'bar',
         data: {
           labels: series.labels,
@@ -194,20 +306,29 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          interaction: {
+            intersect: false,
+            mode: 'index'
+          },
           plugins: {
             legend: { display: false },
             tooltip: {
               backgroundColor: '#29352B',
               padding: 12,
               callbacks: {
-                label: (ctx) => `Pendapatan: ${app.formatRupiah(ctx.parsed.y)}`
+                label: function (context) {
+                  return 'Pendapatan: ' + formatRupiah(context.parsed.y);
+                }
               }
             }
           },
           scales: {
             x: {
               grid: { display: false },
-              ticks: { color: '#5A685C', font: { family: 'Plus Jakarta Sans', size: 12 } }
+              ticks: {
+                color: '#5A685C',
+                font: { family: 'Plus Jakarta Sans', size: 12 }
+              }
             },
             y: {
               beginAtZero: true,
@@ -215,7 +336,11 @@
               ticks: {
                 color: '#5A685C',
                 font: { family: 'Plus Jakarta Sans', size: 11 },
-                callback: (val) => val >= 1000000 ? 'Rp ' + (val / 1000000).toFixed(1) + ' jt' : 'Rp ' + (val / 1000) + ' rb'
+                callback: function (value) {
+                  if (value >= 1000000) return 'Rp ' + (value / 1000000).toFixed(1) + ' jt';
+                  if (value >= 1000) return 'Rp ' + (value / 1000).toFixed(0) + ' rb';
+                  return 'Rp ' + value;
+                }
               }
             }
           }
@@ -223,13 +348,53 @@
       });
     }
 
-    drawChart(selectEl ? selectEl.value : '6-bulan');
+    drawChart(select ? select.value : data.periode || 6);
 
-    if (selectEl) {
-      selectEl.addEventListener('change', () => {
-        drawChart(selectEl.value);
-        app.showToast('Grafik pendapatan diperbarui sesuai periode terpilih.', 'info', 'Grafik');
+    // Pilihan periode dikirim ke PHP agar seluruh dashboard memakai periode yang sama.
+    if (select) {
+      select.addEventListener('change', function () {
+        const allowedPeriods = ['6', '30', '7'];
+        const selectedPeriod = allowedPeriods.includes(select.value) ? select.value : '6';
+        const url = new URL(window.location.href);
+        url.searchParams.set('periode', selectedPeriod);
+        window.location.href = url.toString();
       });
+    }
+  }
+
+  function renderFallbackChart(container, labels, values) {
+    const maxValue = Math.max(...values.map(Number), 1);
+
+    container.innerHTML = `
+      <div class="fallback-chart" role="img" aria-label="Grafik batang pendapatan">
+        ${labels.map(function (label, index) {
+          const value = Number(values[index] || 0);
+          const height = value > 0 ? Math.max(8, (value / maxValue) * 82) : 3;
+          const shortValue = value >= 1000000
+            ? (value / 1000000).toFixed(1) + ' jt'
+            : value >= 1000
+              ? Math.round(value / 1000) + ' rb'
+              : String(value);
+
+          return `
+            <div class="fallback-chart__col" title="${escapeHtml(label)}: ${formatRupiah(value)}">
+              <span class="fallback-chart__val">${escapeHtml(shortValue)}</span>
+              <div class="fallback-chart__bar" style="height:${height}%"></div>
+              <span class="fallback-chart__label">${escapeHtml(label)}</span>
+            </div>`;
+        }).join('')}
+      </div>`;
+  }
+
+  function initPeriodSelect() {
+    const select = document.getElementById('chartPeriodSelect');
+    if (!select) return;
+
+    const params = new URLSearchParams(window.location.search);
+    const current = params.get('periode');
+
+    if (current && ['6', '30', '7'].includes(current)) {
+      select.value = current;
     }
   }
 })();

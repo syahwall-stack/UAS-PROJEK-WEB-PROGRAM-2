@@ -4,8 +4,39 @@ require_once __DIR__ . '/../../../includes/auth_check.php';
 require_role('admin');
 require_once __DIR__ . '/../../../includes/csrf.php';
 
-$stmt = $pdo->prepare("SELECT produk.*, kategori.nama_kategori FROM produk JOIN kategori ON produk.id_kategori = kategori.id_kategori ORDER BY nama_produk");
-$stmt->execute();
+$search = trim($_GET['q'] ?? '');
+$filterkategori = (int) ($_GET['kategori'] ?? 0);
+$filterstok = $_GET['stok'] ?? '';
+$page = max(1, (int)($_GET['page'] ?? 1));
+$perpage = 5;
+
+$where =[];
+$params = [];
+if($search !== ''){
+    $where[] = "(p.kode_produk LIKE :s1 OR p.nama_produk LIKE :s2 OR k.nama_kategori LIKE :s3)";
+    $params[':s1'] = $params[':s2'] = $params[':s3'] = "%$search%";
+}
+
+if($filterkategori>0){
+    $where[] = "p.id_kategori = :kategori";
+    $params[':kategori']= $filterkategori;
+}
+$kondisistok = ["tersedia"=>'p.stok >= 10', 'menipis' => 'p.stok BETWEEN 1 AND 9', 'habis' => 'p.stok<=0'];
+if (isset($kondisistok[$filterstok])){
+    $where[] = $kondisistok[$filterstok];
+}
+$wheresql = $where ? 'WHERE ' . implode(' AND ', $where) : '';
+$from = "FROM produk p JOIN kategori k ON p.id_kategori = k.id_kategori $wheresql";
+
+$stmt = $pdo ->prepare("SELECT COUNT(*) $from");
+$stmt -> execute($params);
+$totaldata = (int) $stmt->fetchColumn();
+$totalpages = max(1, (int) ceil($totaldata/$perpage));
+$page = min($page, $totalpages);
+$offset = ($page - 1) * $perpage;
+
+$stmt = $pdo->prepare("SELECT p.*, k.nama_kategori $from ORDER BY p.nama_produk LIMIT $perpage OFFSET $offset");
+$stmt->execute($params);
 $produk = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 $error = '';
@@ -107,32 +138,37 @@ include '../../../includes/header.php';
 
     <section class="card sage-card">
     <div class="card-header">
-        <div class="row g-2 align-items-center">
-        <div class="col-md-5">
-            <div class="input-group input-group-sm">
-            <span class="input-group-text"><i class="bi bi-search"></i></span>
-            <input type="search" class="form-control" id="searchProduk" placeholder="Cari SKU, nama produk, atau kategori...">
+        <form method="GET" class="row g-2 align-items-center">
+
+            <div class="col-md-5">
+                <div class="input-group input-group-sm">
+                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                <input type="search" class="form-control" value="<?= htmlspecialchars($search)?>" name="q" value="q" id="searchProduk" placeholder="Cari SKU, nama produk, atau kategori...">
+                </div>
             </div>
-        </div>
-        <div class="col-6 col-md-3">
-            <select class="form-select form-select-sm" id="filterKategori" aria-label="Filter kategori produk">
-            <option value="">Semua Kategori</option>
-            </select>
-        </div>
-        <div class="col-6 col-md-2">
-            <select class="form-select form-select-sm" id="filterStok" aria-label="Filter status stok">
-            <option value="">Semua Stok</option>
-            <option value="tersedia">Tersedia</option>
-            <option value="menipis">Menipis / Kritis</option>
-            <option value="habis">Habis</option>
-            </select>
-        </div>
-        <div class="col-md-2 text-md-end">
-            <button type="button" class="btn btn-outline-sage btn-sm w-100 w-md-auto" id="resetFilterBtn">
-            <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
-            </button>
-        </div>
-        </div>
+            <div class="col-6 col-md-3">
+                <select class="form-select form-select-sm" name="kategori" onchange="this.form.submit()" id="filterKategori" aria-label="Filter kategori produk">
+                <option value="">Semua Kategori</option>
+                <?php foreach($kategori as $k): ?>
+                    <option value="<?= (int) $k['id_kategori'] ?>" <?= $filterkategori === (int) $k['id_kategori'] ? 'selected' : '' ?>><?= htmlspecialchars($k['nama_kategori']) ?></option>
+                <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <select class="form-select form-select-sm" name="stok" onchange="this.form.submit()" id="filterStok">
+                    <option value="">Semua Stok</option>
+                    <option value="tersedia" <?= $filterstok === 'tersedia' ? 'selected' : '' ?>>Tersedia</option>
+                    <option value="menipis" <?= $filterstok === 'menipis' ? 'selected' : '' ?>>Menipis / Kritis</option>
+                    <option value="habis" <?= $filterstok === 'habis' ? 'selected' : '' ?>>Habis</option>
+                </select>
+            </div>
+            <div class="col-md-2 text-md-end">
+                <a href="index.php" class="btn btn-outline-sage btn-sm w-100 w-md-auto" id="resetFilterBtn">
+                <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
+                </a>
+            </div>  
+            </form>
+        
     </div>
 
     <div class="table-responsive">
@@ -185,20 +221,19 @@ include '../../../includes/header.php';
     <div class="card-footer bg-transparent border-top d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 py-3">
         <small class="text-sage-muted" id="paginationInfo">Menampilkan data...</small>
         <nav aria-label="Pagination daftar produk">
-        <ul class="pagination pagination-sm mb-0" id="paginationList"></ul>
+            <ul class="pagination pagination-sm mb-0">
+                <?php for ($i = 1; $i <= $totalpages; $i++): ?>
+                    <li class="page-item <?= $i === $page ? 'active' : '' ?>"><a class="page-link" href="?<?= htmlspecialchars(http_build_query(array_merge($_GET, ['page' => $i]))) ?>"><?= $i ?></a></li>
+                <?php endfor; ?>
+            </ul>
         </nav>
     </div>
     </section>
-
-    <div class="preview-banner mt-3">
-    <i class="bi bi-info-circle-fill text-sage me-1"></i>
-    <strong>Mode Preview Frontend:</strong> Perubahan data produk hanya bersifat sementara di browser dan tidak tersimpan ke database.
-    </div>
 </main>
 
 <footer class="app-footer d-flex flex-column flex-sm-row justify-content-between gap-2">
     <span>Koperasi Sekolah Mandiri &mdash; SMA Negeri 1 Harapan</span>
-    <span>Panel Admin Back Office (Frontend Preview)</span>
+    <span>Panel Admin Back Office</span>
 </footer>
 </div>
 </div>
