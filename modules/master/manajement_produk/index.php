@@ -3,6 +3,7 @@ require_once __DIR__ . '/../../../config/database.php';
 require_once __DIR__ . '/../../../includes/auth_check.php';
 require_role('admin');
 require_once __DIR__ . '/../../../includes/csrf.php';
+require_once __DIR__ . '/../../../includes/upload.php';
 
 $search = trim($_GET['q'] ?? '');
 $filterkategori = (int) ($_GET['kategori'] ?? 0);
@@ -53,8 +54,17 @@ if ($_SERVER['REQUEST_METHOD']==='POST'){
             die("token csrf tidak valid.");
         }
         try{
+            $idHapus = (int) $_POST['hapus_id'];
+
+            $stmtFoto = $pdo->prepare("SELECT foto_produk FROM produk WHERE id_produk = ?");
+            $stmtFoto->execute([$idHapus]);
+            $fotoHapus = $stmtFoto->fetchColumn();
+            
             $stmt = $pdo->prepare("DELETE FROM produk WHERE id_produk = ?");
             $stmt->execute([(int) $_POST['hapus_id']]);
+
+            delete_uploaded_file($fotoHapus, 'produk');
+
             header('location: index.php');
         }catch (PDOException $e){
             header('Location: index.php?gagal=1');
@@ -62,39 +72,79 @@ if ($_SERVER['REQUEST_METHOD']==='POST'){
         exit;
     }
     
-    $kode = trim($_POST['kode_produk']) ?? '';
-    $nama = trim($_POST['nama_produk']) ?? '';
+    $id = (int) ($_POST['id_produk'] ?? 0);
+    $kode = trim($_POST['kode_produk'] ?? '');
+
+    if($id == 0){
+        $stmtKode = $pdo->query("SELECT MAX(id_produk) FROM produk");
+        $nomor = (int) $stmtKode->fetchColumn() + 1;
+        $kode = 'PRD-' . str_pad($nomor, 2, '0', STR_PAD_LEFT);
+    }
+
+    $nama = trim($_POST['nama_produk'] ?? '');
     $satuan = trim($_POST['satuan']) ?? '';
     $idkat = (int) ($_POST['id_kategori'] ?? 0);
     $hargajual = (float) ($_POST['harga_jual'] ?? 0);
     $hargabeli = (float) ($_POST['harga_beli'] ?? 0);
     $stok = (int) ($_POST['stok'] ?? 0);
 
+    $cekKategori = $pdo->prepare("SELECT COUNT(*) FROM kategori WHERE id_kategori = ? AND status = 'Aktif'");
+    $cekKategori->execute([$idkat]);
+    $kategoriAktif = $cekKategori->fetchColumn();
+
     if(!verify_csrf_token($_POST['csrf_token']?? '')){   
         $error = 'Token Csrf Tidak Valid.';
-        } elseif ($kode === '' || $nama === '' || $idkat < 1 || $hargajual < 100 || $stok < 0){
+        } elseif ($kode === '' || $nama === '' || $satuan === '' || $idkat < 1 || !$kategoriAktif || $hargabeli < 0 || $hargajual < 100 || $stok < 0){
         $error = 'Data belum lengkap atau tidak valid.';
         } else{
         try{
-            $data = [$idkat, $kode, $nama, $satuan, $hargabeli, $hargajual, $stok];
-            $id =(int) ($_POST['id_produk']??0);
+            $fotoLama = null;
+
             if($id > 0){
-                $sql = "UPDATE produk SET id_kategori=?, kode_produk=?, nama_produk=?, satuan=?, harga_beli=?, harga_jual=?, stok=? WHERE id_produk=?";
+                $stmtFoto = $pdo->prepare("SELECT foto_produk FROM produk WHERE id_produk = ?");
+                $stmtFoto->execute([$id]);
+                $fotoLama = $stmtFoto->fetchColumn();
+            }
+            $fotoBaru = null;
+            $upload = upload_file($_FILES['foto_produk'] ?? [], 'produk');
+
+            if(!$upload['success']){
+                throw new Exception($upload['error']);
+            }
+
+            $fotoProduk = $upload['filename'] ?? $fotoLama;
+            $fotoBaru = $upload['filename'];
+            $data = [$idkat, $kode, $nama, $satuan, $hargabeli, $hargajual, $stok, $fotoProduk];
+            if($id > 0){
+                $sql = "UPDATE produk SET id_kategori=?, kode_produk=?, nama_produk=?, satuan=?, harga_beli=?, harga_jual=?, stok=?, foto_produk=? WHERE id_produk=?";
                 $data[] = $id;
             }else {
-                $sql = "INSERT INTO produk (id_kategori, kode_produk, nama_produk, satuan, harga_beli, harga_jual, stok) VALUES (?, ?, ?, ?, ?, ?, ?)";
+                $sql = "INSERT INTO produk (id_kategori, kode_produk, nama_produk, satuan, harga_beli, harga_jual, stok, foto_produk) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
             }
             $stmt = $pdo -> prepare($sql);
             $stmt -> execute($data  );
+            if(!empty($upload['filename']) && !empty($fotoLama)){
+            delete_uploaded_file($fotoLama, 'produk');
+            }
             header('location: index.php');
             exit;
-        } catch (PDOException $e){;
-            $error = 'Gagal menyimpan. Kode produk mungkin sudah dipakai';
-        }
+            } catch (Exception $e){
+                if(!empty($fotoBaru)){
+                    delete_uploaded_file($fotoBaru, 'produk');
+                }
+                $error = 'Gagal menyimpan. Kode produk mungkin sudah dipakai';
+            }
     }
 }
 
-$kategori = $pdo -> query("SELECT * FROM kategori ORDER BY nama_kategori")->fetchAll(PDO::FETCH_ASSOC);
+$kategori = $pdo->query("
+    SELECT * FROM kategori
+    WHERE status = 'Aktif'
+    ORDER BY nama_kategori
+")->fetchAll(PDO::FETCH_ASSOC);
+$stmtKodePreview = $pdo->query("SELECT MAX(id_produk) FROM produk");
+$nomorPreview = (int) $stmtKodePreview->fetchColumn() + 1;
+$kodeBerikutnya = 'PRD-' . str_pad($nomorPreview, 2, '0', STR_PAD_LEFT);
 
 
 ?>
@@ -142,8 +192,8 @@ include '../../../includes/header.php';
 
             <div class="col-md-5">
                 <div class="input-group input-group-sm">
-                <span class="input-group-text"><i class="bi bi-search"></i></span>
-                <input type="search" class="form-control" value="<?= htmlspecialchars($search)?>" name="q" value="q" id="searchProduk" placeholder="Cari SKU, nama produk, atau kategori...">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="search" class="form-control" name="q" value="<?= htmlspecialchars($search) ?>" id="searchProduk" placeholder="Cari kode, nama, atau kategori...">
                 </div>
             </div>
             <div class="col-6 col-md-3">
@@ -198,7 +248,7 @@ include '../../../includes/header.php';
                     <td> <?= (int) $p['stok'] > 0 ? 'Tersedia' : 'Habis' ?> </td>
                     <td class="text-center">
                         <?php if($p['foto_produk']): ?>
-                        <img src="../../../uploads/Produk/ <?= htmlspecialchars($p['foto_produk']) ?>" width="50" alt="Foto Produk">
+                        <img src="../../../uploads/produk/<?= htmlspecialchars($p['foto_produk']) ?>" width="50" alt="Foto Produk">
                         <?php else: ?>
                             -
                         <?php endif; ?> 
@@ -206,11 +256,15 @@ include '../../../includes/header.php';
                     <td class="text-end text-nowrap">
                         <button type="button" class="btn btn-sm btn-outline-sage btn-action-icon me-1" title="Detail" data-bs-toggle="modal" data-bs-target="#detailModal" data-produk="<?= htmlspecialchars(json_encode($p)) ?>"><i class="bi bi-eye"></i></button>
                         <button type="button" class="btn btn-sm btn-sage-soft btn-action-icon me-1" title="Edit" data-bs-target="#produkFormModal" data-bs-toggle="modal" data-produk="<?= htmlspecialchars(json_encode($p)) ?>"><i class="bi bi-pencil"></i></button>
-                        <form method="POST" class="d-inline" onsubmit="return confirm('Hapus produk ini?')">
-                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(generate_csrf_token()) ?>">
-                            <input type="hidden" name="hapus_id" value="<?= (int) $p['id_produk'] ?>">
-                            <button type="submit" class="btn btn-sm btn-outline-danger btn-action-icon" title="Hapus"><i class="bi bi-trash"></i></button>
-                        </form>
+                        <form method="POST" class="d-inline">
+                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(generate_csrf_token()) ?>">
+                        <input type="hidden" name="hapus_id" value="<?= (int) $p['id_produk'] ?>">
+                        <button type="button" class="btn btn-sm btn-outline-danger btn-action-icon btn-delete-produk"
+                        title="Hapus" data-id="<?= (int) $p['id_produk'] ?>"
+                        data-nama="<?= htmlspecialchars($p['nama_produk'], ENT_QUOTES) ?>">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                    </form>
                     </td>
                 </tr>
             <?php endforeach; ?>
@@ -242,7 +296,7 @@ include '../../../includes/header.php';
 <div class="modal fade" id="produkFormModal" tabindex="-1" aria-labelledby="produkFormModalLabel" aria-hidden="true">
 <div class="modal-dialog modal-dialog-centered modal-lg">
 <div class="modal-content">
-    <form id="produkForm" class="needs-validation" novalidate method="POST">
+    <form id="produkForm" class="needs-validation" novalidate method="POST" enctype="multipart/form-data">
         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(generate_csrf_token())?>">
     <div class="modal-header">
         <h5 class="modal-title fw-bold" id="produkFormModalLabel">Tambah Produk Baru</h5>
@@ -252,7 +306,7 @@ include '../../../includes/header.php';
         <div class="row g-3">
         <div class="col-md-4">
             <label for="produkSku" class="form-label">Kode Produk</label>
-            <input type="text" class="form-control" id="produkSku" name="kode_produk" required placeholder="Contoh: PRD-042">
+            <input type="text" class="form-control" id="produkSku" name="kode_produk" value="<?= htmlspecialchars($kodeBerikutnya) ?>" readonly>
             <div class="invalid-feedback">Kode Produk wajib diisi.</div>
         </div>
         <div class="col-md-8">
@@ -290,7 +344,7 @@ include '../../../includes/header.php';
         </div>
         <div class="col-md-12 rw-md-4">
             <label for="GambarProduk" class="form-label">Gambar Produk</label>
-            <input type="file" class="form-control" id="GambarProduk" name="foto_produk" min="0"  placeholder="0">
+            <input type="file" class="form-control" id="GambarProduk" name="foto_produk" accept="image/jpeg,image/png,image/gif">
             <div class="invalid-feedback">Hanya menerima bentuk PNG, JPEG.</div>
         </div>
         </div>
@@ -328,21 +382,28 @@ include '../../../includes/header.php';
 
 <!-- Modal Konfirmasi Hapus -->
 <div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
-<div class="modal-dialog modal-dialog-centered modal-sm">
-<div class="modal-content">
-    <div class="modal-header">
-    <h5 class="modal-title fw-bold text-danger" id="deleteModalLabel"><i class="bi bi-exclamation-triangle me-2"></i>Hapus Produk</h5>
-    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+            <form method="POST" id="deleteProdukForm">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold text-danger" id="deleteModalLabel">
+                        <i class="bi bi-exclamation-triangle me-2"></i>Hapus Produk
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body small">
+                    Yakin ingin menghapus produk <strong id="deleteItemName">produk ini</strong>?
+                    Data yang dihapus tidak dapat dikembalikan.
+                </div>
+                <div class="modal-footer">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(generate_csrf_token()) ?>">
+                    <input type="hidden" name="hapus_id" id="deleteProdukId">
+                    <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-danger btn-sm">Ya, Hapus</button>
+                </div>
+            </form>
+        </div>
     </div>
-    <div class="modal-body small">
-    Hapus <strong id="deleteItemName">produk ini</strong> dari tampilan preview?
-    </div>
-    <div class="modal-footer">
-    <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Batal</button>
-    <button type="button" class="btn btn-danger btn-sm" id="confirmDeleteBtn">Hapus</button>
-    </div>
-</div>
-</div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
@@ -352,7 +413,7 @@ document.getElementById('produkFormModal').addEventListener('show.bs.modal', fun
     const data = e.relatedTarget.dataset.produk;
     const p = data ? JSON.parse(data): {};
     document.getElementById('produkId').value = p.id_produk || "";
-    document.getElementById('produkSku').value = p.kode_produk  || "";
+    document.getElementById('produkSku').value = data ? (p.kode_produk || "") : <?= json_encode($kodeBerikutnya) ?>;
     document.getElementById('produkNama').value = p.nama_produk  || "";
     if (p.id_kategori) document.getElementById('produkKategori').value = p.id_kategori;
     document.getElementById('produkSatuan').value = p.satuan || "";
@@ -371,6 +432,15 @@ document.getElementById('produkFormModal').addEventListener('show.bs.modal', fun
         'Harga Beli: Rp ' + Number(p.harga_beli).toLocaleString('id-ID') + '\n' +
         'Harga Jual: Rp ' + Number(p.harga_jual).toLocaleString('id-ID') + '\n' +
         'Stok: ' + p.stok;
+});
+document.querySelectorAll('.btn-delete-produk').forEach(function (button) {
+    button.addEventListener('click', function () {
+        document.getElementById('deleteProdukId').value = this.dataset.id;
+        document.getElementById('deleteItemName').textContent = this.dataset.nama;
+
+        const modal = new bootstrap.Modal(document.getElementById('deleteModal'));
+        modal.show();
+    });
 });
 </script>
 </body>
