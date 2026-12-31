@@ -1,4 +1,3 @@
-
 <?php
 require_once '../../../includes/auth_check.php';
 require_role('admin');
@@ -14,6 +13,7 @@ unset($_SESSION['user_message']);
 $keyword = trim($_GET['search'] ?? '');
 $status = $_GET['status'] ?? '';
 
+
 // Query data anggota
 $sql = "SELECT * FROM anggota WHERE 1=1";
 $params = [];
@@ -28,11 +28,45 @@ if ($status !== '' && in_array($status, ['0', '1'], true)) {
     $params[':status'] = $status;
 }
 
-$sql .= " ORDER BY id_anggota DESC";
+// Menghitung total data anggota
+$countSql = str_replace('SELECT *', 'SELECT COUNT(*)', $sql);
+$countStmt = $pdo->prepare($countSql);
+$countStmt->execute($params);
+$totalData = (int) $countStmt->fetchColumn();
+
+// Pengaturan pagination
+$limit = 5;
+$totalPages = max(1, (int) ceil($totalData / $limit));
+
+$page = max(1, (int) ($_GET['page'] ?? 1));
+$page = min($page, $totalPages);
+
+$offset = ($page - 1) * $limit;
+
+// Mengambil data sesuai halaman
+$sql .= " ORDER BY id_anggota DESC LIMIT :limit OFFSET :offset";
 
 $stmt = $pdo->prepare($sql);
-$stmt->execute($params);
+
+foreach ($params as $key => $value) {
+    $stmt->bindValue($key, $value);
+}
+
+$stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+$stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+
+$stmt->execute();
 $anggota = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+// Menentukan nomor anggota berikutnya
+$stmtNomor = $pdo->query("
+    SELECT COALESCE(MAX(id_anggota), 0) + 1
+    FROM anggota
+");
+
+$nextId = (int) $stmtNomor->fetchColumn();
+
+$nomorBerikutnya = 'AGT' . str_pad($nextId, 4, '0', STR_PAD_LEFT);
 ?>
 
 <!DOCTYPE html>
@@ -314,13 +348,58 @@ $anggota = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
                     </div>
 
+                    
                     <div class="card-footer bg-transparent border-top py-3">
 
-                        <small class="text-sage-muted">
-                            Menampilkan <?= count($anggota); ?> data anggota.
-                        </small>
+                        <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-3">
+
+                            <small class="text-sage-muted">
+                                Menampilkan <?= count($anggota); ?> dari <?= $totalData; ?> data anggota.
+                                Halaman <?= $page; ?> dari <?= $totalPages; ?>.
+                            </small>
+
+                            <?php if ($totalPages > 1): ?>
+                                <nav aria-label="Navigasi halaman anggota">
+                                    <ul class="pagination pagination-sm mb-0">
+
+                                        <?php
+                                        $queryParams = [
+                                            'search' => $keyword,
+                                            'status' => $status
+                                        ];
+                                        ?>
+
+                                        <li class="page-item <?= $page <= 1 ? 'disabled' : ''; ?>">
+                                            <a class="page-link"
+                                                href="?<?= http_build_query(array_merge($queryParams, ['page' => $page - 1])); ?>">
+                                                Sebelumnya
+                                            </a>
+                                        </li>
+
+                                        <?php for ($i = 1; $i <= $totalPages; $i++): ?>
+                                            <li class="page-item <?= $page === $i ? 'active' : ''; ?>">
+                                                <a class="page-link"
+                                                    href="?<?= http_build_query(array_merge($queryParams, ['page' => $i])); ?>">
+                                                    <?= $i; ?>
+                                                </a>
+                                            </li>
+                                        <?php endfor; ?>
+
+                                        <li class="page-item <?= $page >= $totalPages ? 'disabled' : ''; ?>">
+                                            <a class="page-link"
+                                                href="?<?= http_build_query(array_merge($queryParams, ['page' => $page + 1])); ?>">
+                                                Berikutnya
+                                            </a>
+                                        </li>
+
+                                    </ul>
+                                </nav>
+                            <?php endif; ?>
+
+                        </div>
 
                     </div>
+
 
                 </section>
 
@@ -376,21 +455,16 @@ $anggota = $stmt->fetchAll(PDO::FETCH_ASSOC);
                             name="csrf_token"
                             value="<?= htmlspecialchars(generate_csrf_token()); ?>">
 
-                        <div class="mb-3">
-
-                            <label for="no_anggota" class="form-label">
-                                Nomor Anggota
-                            </label>
-
-                            <input type="text"
-                                class="form-control"
-                                id="no_anggota"
-                                name="no_anggota"
-                                maxlength="30"
-                                required
-                                placeholder="Masukkan nomor anggota">
-
-                        </div>
+                    <div class="mb-3">
+                        <label class="form-label">Nomor Anggota</label>
+                        <input type="text"
+                            class="form-control"
+                            value="<?= htmlspecialchars($nomorBerikutnya); ?>"
+                            readonly>
+                        <small class="text-muted">
+                            Nomor ini akan digunakan saat anggota disimpan.
+                        </small>
+                    </div>
 
                         <div class="mb-3">
 

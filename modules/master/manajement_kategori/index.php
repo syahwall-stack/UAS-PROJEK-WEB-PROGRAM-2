@@ -62,26 +62,60 @@ if ($aksi === 'simpan') {
     }
 
     $stokProduk = max(0, (int)($_POST['stok_produk'] ?? 0));
+    //yang ditambahin
+    $upload = upload_file($_FILES['gambar'] ?? [], 'kategori');
+
+if (!$upload['success']) {
+    $_SESSION['flash_error'] = $upload['error'];
+    redirect_back();
+}
+// sampe sini
+$gambar = $upload['filename'];
     $data = [
     ':kode' => $kodeKategori,
     ':nama' => $namaKategori,
     ':deskripsi' => $deskripsi,
     ':status' => $status,
     ':stok' => $stokProduk,
+    ':gambar' => $gambar,
     ];
 
     try {
-    if ($id > 0) {
-        $stmt = $pdo->prepare("UPDATE kategori SET kode_kategori = :kode, nama_kategori = :nama, deskripsi = :deskripsi, status = :status, stok_produk = :stok WHERE id_kategori = :id");
+        if ($id > 0) {
+        $stmt = $pdo->prepare("UPDATE kategori SET nama_kategori = :nama, deskripsi = :deskripsi, status = :status, stok_produk = :stok, gambar = COALESCE(:gambar, gambar) WHERE id_kategori = :id");
+        unset($data[':kode']);
         $stmt->execute($data + [':id' => $id]);
+
         $_SESSION['flash_success'] = "Kategori \"$namaKategori\" berhasil diperbarui.";
     } else {
-        $stmt = $pdo->prepare("INSERT INTO kategori (kode_kategori, nama_kategori, deskripsi, status, stok_produk) VALUES (:kode, :nama, :deskripsi, :status, :stok)");
+        $pdo->beginTransaction();
+
+        $kodeSementara = 'TMP-' . bin2hex(random_bytes(8));
+
+        $stmt = $pdo->prepare("INSERT INTO kategori (kode_kategori, nama_kategori, deskripsi, status, stok_produk, gambar) VALUES (:kode, :nama, :deskripsi, :status, :stok, :gambar)");
+
+        $data[':kode'] = $kodeSementara;
         $stmt->execute($data);
+
+        $idBaru = (int) $pdo->lastInsertId();
+        $kodeBaru = 'KAT-' . str_pad($idBaru, 2, '0', STR_PAD_LEFT);
+
+        $stmt = $pdo->prepare("UPDATE kategori SET kode_kategori = :kode WHERE id_kategori = :id");
+        $stmt->execute([
+            ':kode' => $kodeBaru,
+            ':id' => $idBaru
+        ]);
+
+        $pdo->commit();
+
         $_SESSION['flash_success'] = "Kategori \"$namaKategori\" berhasil ditambahkan.";
     }
     } catch (PDOException $e) {
-    $_SESSION['flash_error'] = $e->getCode() === '23000' ? 'Kode atau nama kategori sudah dipakai.' : 'Terjadi kesalahan saat menyimpan kategori.';
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+
+        $_SESSION['flash_error'] = $e->getCode() === '23000' ? 'Kode atau nama kategori sudah dipakai.' : 'Terjadi kesalahan saat menyimpan kategori.';
     }
 
     redirect_back();
@@ -118,11 +152,12 @@ $offset = ($page - 1) * $perPage;
 
 //Data kategori halaman ini + jumlah produk per kategori
 $stmt = $pdo->prepare(
-"SELECT k.id_kategori, k.kode_kategori, k.nama_kategori, k.deskripsi, k.status, COALESCE(SUM(p.stok), 0) AS stok_produk, COUNT(p.id_produk) AS jumlah_produk
+"SELECT k.id_kategori, k.kode_kategori, k.nama_kategori, k.deskripsi, 
+k.gambar, k.status, COALESCE(SUM(p.stok), 0) AS stok_produk, COUNT(p.id_produk) AS jumlah_produk
 FROM kategori k
 LEFT JOIN produk p ON k.id_kategori = p.id_kategori
 $whereSql
-GROUP BY k.id_kategori, k.kode_kategori, k.nama_kategori, k.deskripsi, k.status
+GROUP BY k.id_kategori, k.kode_kategori, k.nama_kategori, k.deskripsi, k.gambar, k.status
 ORDER BY k.nama_kategori ASC
 LIMIT :limit OFFSET :offset"
 );
@@ -151,6 +186,16 @@ foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $p) {
 //Ringkasan total (di luar filter, buat teks summary atas)
 $totalKategori = (int)$pdo->query("SELECT COUNT(*) FROM kategori")->fetchColumn();
 $totalAktif = (int)$pdo->query("SELECT COUNT(*) FROM kategori WHERE status = 'Aktif'")->fetchColumn();
+
+// Menentukan kode kategori berikutnya || tambahan
+$stmtKode = $pdo->query("
+    SELECT COALESCE(MAX(id_kategori), 0) + 1
+    FROM kategori
+");
+
+$nextId = (int) $stmtKode->fetchColumn();
+
+$kodeBerikutnya = 'KAT-' . str_pad($nextId, 2, '0', STR_PAD_LEFT);
 
 function build_page_url(int $p): string
 {
@@ -229,6 +274,7 @@ return 'index.php?' . http_build_query($params);
                 <tr>
                 <th>Kode</th>
                 <th>Nama Kategori</th>
+                <th>Gambar</th>
                 <th>Deskripsi</th>
                 <th>Stok Produk</th>
                 <th>Status</th>
@@ -238,7 +284,7 @@ return 'index.php?' . http_build_query($params);
             <tbody>
                 <?php if (!$kategoriList): ?>
                 <tr>
-                    <td colspan="6" class="empty-state"><i class="bi bi-tags d-block"></i>
+                    <td colspan="7" class="empty-state"><i class="bi bi-tags d-block"></i>
                     <p class="mb-0">Tidak ada kategori yang sesuai.</p>
                     </td>
                 </tr>
@@ -251,6 +297,7 @@ return 'index.php?' . http_build_query($params);
                     'kode' => $k['kode_kategori'],
                     'nama' => $k['nama_kategori'],
                     'deskripsi' => $k['deskripsi'] ?? '',
+                    'gambar' => $k['gambar'] ?? '',
                     'status' => $k['status'],
                     'stok' => (int)$k['stok_produk'],
                     'jumlah' => (int)$k['jumlah_produk'],
@@ -260,6 +307,14 @@ return 'index.php?' . http_build_query($params);
                 <tr>
                     <td class="fw-semibold"><?= htmlspecialchars($k['kode_kategori']) ?></td>
                     <td class="fw-medium"><?= htmlspecialchars($k['nama_kategori']) ?></td>
+                    <td>
+                        <?php if (!empty($k['gambar'])): ?>
+                            <img src="../../../uploads/kategori/<?= htmlspecialchars($k['gambar']) ?>"
+                                width="50" height="50" style="object-fit: cover; border-radius: 8px;">
+                        <?php else: ?>
+                            <span class="text-muted">Belum ada gambar</span>
+                        <?php endif; ?>
+                    </td>
                     <td class="text-sage-muted"><?= htmlspecialchars($k['deskripsi'] ?? '') ?></td>
                     <td><span class="badge badge-sage"><?= (int)$k['stok_produk'] ?></span></td>
                     <td><span class="badge <?= $k['status'] === 'Aktif' ? 'badge-soft-success' : 'badge-soft-neutral' ?>"><?= htmlspecialchars($k['status']) ?></span></td>
@@ -310,14 +365,21 @@ return 'index.php?' . http_build_query($params);
         </div>
         <div class="modal-body">
             <div class="mb-3">
-            <label for="kategoriKode" class="form-label">Kode Kategori</label>
-            <input type="text" class="form-control" id="kategoriKode" name="kode_kategori" maxlength="20" required placeholder="Contoh: KAT-01">
-            <div class="invalid-feedback">Kode kategori wajib diisi.</div>
-            </div>
+    <label for="kategoriKode" class="form-label">Kode Kategori</label>
+    <input type="text" class="form-control" id="kategoriKode" name="kode_kategori" maxlength="20" required value="<?= htmlspecialchars($kodeBerikutnya) ?>" placeholder="Contoh: KAT-01">
+    <div class="invalid-feedback">Kode kategori wajib diisi.</div>
+</div>
+
             <div class="mb-3">
-            <label for="kategoriNama" class="form-label">Nama Kategori</label>
-            <input type="text" class="form-control" id="kategoriNama" name="nama_kategori" maxlength="80" required minlength="3" placeholder="Masukkan nama kategori">
-            <div class="invalid-feedback">Nama kategori minimal 3 karakter.</div>
+                <label for="kategoriNama" class="form-label">Nama Kategori</label>
+                <input type="text" class="form-control" id="kategoriNama" name="nama_kategori" maxlength="80" required minlength="3" placeholder="Masukkan nama kategori">
+                <div class="invalid-feedback">Nama kategori minimal 3 karakter.</div>
+            </div>
+
+            <div class="mb-3">
+                <label for="gambar" class="form-label">Gambar Kategori</label>
+                <input type="file" class="form-control" id="gambar" name="gambar" accept="image/jpeg,image/png,image/gif">
+                <small class="text-muted">Format JPG, PNG, GIF. Maksimal 2MB.</small>
             </div>
             <div class="mb-3">
             <label for="kategoriDeskripsi" class="form-label">Deskripsi</label>
@@ -402,10 +464,11 @@ return 'index.php?' . http_build_query($params);
 
         $('kategoriFormModalLabel').textContent = k ? `Edit Kategori (${k.kode})` : 'Tambah Kategori Baru';
         $('kategoriId').value = k ? k.id : 0;
-        $('kategoriKode').value = k ? k.kode : '';
-        $('kategoriKode').readOnly = !!k;
+        $('kategoriKode').value = k ? k.kode : '<?= htmlspecialchars($kodeBerikutnya, ENT_QUOTES, 'UTF-8') ?>';
+        $('kategoriKode').readOnly = true;
         $('kategoriNama').value = k ? k.nama : '';
         $('kategoriDeskripsi').value = k ? k.deskripsi : '';
+        $('gambar').value = '';
         $('kategoriStatus').value = k ? k.status : 'Aktif';
 
         $('kategoriStok').value = k ? k.stok : 0;
