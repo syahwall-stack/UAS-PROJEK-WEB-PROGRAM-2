@@ -1,5 +1,7 @@
 <?php
 require_once __DIR__ . '/csrf.php';
+require_once __DIR__ . '/admin-profile.php';
+
 // Mengambil URL dasar proyek jika belum dibuat oleh sidebar.php.
 if (!isset($baseUrl)) {
   $projectRoot = str_replace('\\', '/', realpath(__DIR__ . '/..'));
@@ -66,8 +68,8 @@ $logoutUrl = $baseUrl . '/logout.php';
     <!-- User Profile Dropdown -->
     <div class="dropdown">
       <button class="btn btn-light btn-sm border d-flex align-items-center gap-2 py-1 px-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-        <span class="avatar-circle avatar-circle--sm">BS</span>
-        <span class="d-none d-md-inline fw-semibold small">Budi Santoso</span>
+        <span class="avatar-circle avatar-circle--sm"><?= htmlspecialchars($inisialAdmin); ?></span>
+        <span class="d-none d-md-inline fw-semibold small"><?= htmlspecialchars($namaAdmin); ?></span>
         <i class="bi bi-chevron-down small text-sage-muted"></i>
       </button>
 

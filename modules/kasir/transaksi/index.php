@@ -1,7 +1,62 @@
 <?php
 require_once '../../../includes/auth_check.php';
+require_once __DIR__ . '/../../../config/database.php';
+require_once __DIR__ . '/../../../includes/csrf.php';
 
 require_role('kasir');
+$csrfToken = generate_csrf_token();
+
+// Ambil identitas kasir yang sedang login
+$queryKasir = "SELECT id, nama_lengkap FROM users WHERE id = ?";
+$stmtKasir = $pdo->prepare($queryKasir);
+$stmtKasir->execute([$_SESSION['user_id']]);
+$kasirPOS = $stmtKasir->fetch(PDO::FETCH_ASSOC);
+
+// Ambil produk dari database
+$queryProduk = "SELECT
+                    p.kode_produk AS sku,
+                    p.nama_produk AS nama,
+                    k.kode_kategori AS kategoriKode,
+                    p.harga_jual AS hargaJual,
+                    p.satuan,
+                    p.stok,
+                    p.status,
+                    p.foto_produk
+                FROM produk p
+                INNER JOIN kategori k ON p.id_kategori = k.id_kategori
+                WHERE k.status = 'Aktif'
+                AND p.status = 'Aktif'
+                ORDER BY p.nama_produk ASC";
+
+$stmtProduk = $pdo->prepare($queryProduk);
+$stmtProduk->execute();
+$produkPOS = $stmtProduk->fetchAll(PDO::FETCH_ASSOC);
+
+// Ambil kategori aktif dari database
+$queryKategori = "SELECT
+                    id_kategori,
+                    kode_kategori,
+                    nama_kategori
+                  FROM kategori
+                  WHERE status = 'Aktif'
+                  ORDER BY nama_kategori ASC";
+
+$stmtKategori = $pdo->prepare($queryKategori);
+$stmtKategori->execute();
+$kategoriPOS = $stmtKategori->fetchAll(PDO::FETCH_ASSOC);
+
+// Ambil anggota aktif dari database
+$queryAnggota = "SELECT
+                    id_anggota,
+                    no_anggota,
+                    nama_anggota
+                 FROM anggota
+                 WHERE status_aktif = 1
+                 ORDER BY nama_anggota ASC";
+
+$stmtAnggota = $pdo->prepare($queryAnggota);
+$stmtAnggota->execute();
+$anggotaPOS = $stmtAnggota->fetchAll(PDO::FETCH_ASSOC);
 ?>
 
 <!DOCTYPE html>
@@ -255,14 +310,6 @@ require_role('kasir');
           </section>
         </div>
 
-        <!-- INFORMASI PREVIEW -->
-        <div class="alert alert-info mt-3 mb-0 small">
-          <i class="bi bi-info-circle-fill me-1"></i>
-          <strong>Mode Preview Frontend:</strong>
-          Seluruh perhitungan keranjang dan kembalian berjalan di browser.
-          Proses transaksi menampilkan pratinjau struk tanpa menyimpan ke database.
-        </div>
-
       </main>
 
       <!-- FOOTER -->
@@ -303,8 +350,16 @@ require_role('kasir');
   </div>
 
   <!-- JAVASCRIPT -->
+   <script>
+    window.KoperasiPOSData = {
+        products: <?= json_encode($produkPOS, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
+        categories: <?= json_encode($kategoriPOS, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
+        members: <?= json_encode($anggotaPOS, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
+        cashier: <?= json_encode($kasirPOS, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
+        csrfToken: <?= json_encode($csrfToken, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>
+    };
+</script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="../../../assets/js/data.js"></script>
   <script src="../../../assets/js/app.js"></script>
   <script src="../../../assets/js/kasir-pos.js"></script>
 

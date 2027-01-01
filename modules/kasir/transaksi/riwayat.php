@@ -1,7 +1,75 @@
 <?php
 require_once '../../../includes/auth_check.php';
+require_once __DIR__ . '/../../../config/database.php';
 
 require_role('kasir');
+
+$idKasir = $_SESSION['user_id'];
+
+$query = "SELECT
+            t.id_transaksi,
+            t.no_invoice,
+            t.id_anggota,
+            t.subtotal,
+            t.diskon,
+            t.total_bayar,
+            t.metode_pembayaran,
+            t.uang_dibayar,
+            t.kembalian,
+            t.bukti_pembayaran,
+            t.status,
+            t.tanggal_transaksi,
+            a.nama_anggota
+          FROM transaksi t
+          LEFT JOIN anggota a ON t.id_anggota = a.id_anggota
+          WHERE t.id_kasir = ?
+          ORDER BY t.tanggal_transaksi DESC";
+
+$stmt = $pdo->prepare($query);
+$stmt->execute([$idKasir]);
+$transaksi = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+$queryDetail = "SELECT
+                    dt.id_transaksi,
+                    p.nama_produk,
+                    dt.qty,
+                    dt.harga_satuan,
+                    dt.subtotal
+                FROM detail_transaksi dt
+                JOIN produk p ON dt.id_produk = p.id_produk
+                JOIN transaksi t ON dt.id_transaksi = t.id_transaksi
+                WHERE t.id_kasir = ?
+                ORDER BY dt.id_detail ASC";
+
+$stmtDetail = $pdo->prepare($queryDetail);
+$stmtDetail->execute([$idKasir]);
+$detailTransaksi = $stmtDetail->fetchAll(PDO::FETCH_ASSOC);
+
+$detailByTransaksi = [];
+
+foreach ($detailTransaksi as $detail) {
+    $detailByTransaksi[$detail['id_transaksi']][] = [
+        'nama' => $detail['nama_produk'],
+        'qty' => (int) $detail['qty'],
+        'harga' => (float) $detail['harga_satuan'],
+        'subtotal' => (float) $detail['subtotal']
+    ];
+}
+
+foreach ($transaksi as &$trx) {
+    $trx['items'] = $detailByTransaksi[$trx['id_transaksi']] ?? [];
+    $trx['pembeli'] = $trx['nama_anggota'] ?? 'Pembeli Umum';
+    $trx['kode'] = $trx['no_invoice'];
+    $trx['tanggal'] = date('Y-m-d', strtotime($trx['tanggal_transaksi']));
+    $trx['waktu'] = date('H:i:s', strtotime($trx['tanggal_transaksi']));
+    $trx['metode'] = $trx['metode_pembayaran'] === 'non_tunai' ? 'Non-tunai' : 'Tunai';
+    $trx['buktiPembayaran'] = $trx['bukti_pembayaran'];
+    $trx['total'] = (float) $trx['total_bayar'];
+    $trx['bayar'] = (float) $trx['uang_dibayar'];
+    $trx['status'] = $trx['status'] === 'selesai' ? 'Selesai' : 'Dibatalkan';
+    $trx['kasir'] = $_SESSION['nama_lengkap'] ?? 'Kasir';
+}
+unset($trx);
 ?>
 
 <!DOCTYPE html>
@@ -152,14 +220,6 @@ require_role('kasir');
           </div>
         </div>
 
-        <!-- INFORMASI PREVIEW -->
-        <div class="alert alert-info mt-3 mb-0 small">
-          <i class="bi bi-info-circle-fill me-1"></i>
-          <strong>Mode Preview Frontend:</strong>
-          Aksi edit dan hapus transaksi kasir hanya simulasi di sisi browser.
-          Pada sistem produksi, perubahan dan penghapusan transaksi memerlukan otorisasi Admin.
-        </div>
-
       </main>
 
       <!-- FOOTER -->
@@ -230,8 +290,8 @@ require_role('kasir');
 
             <label for="editTrxStatus" class="form-label">Status Transaksi</label>
             <select class="form-select" id="editTrxStatus" required>
-              <option value="Selesai">Selesai</option>
-              <option value="Dibatalkan">Dibatalkan</option>
+                <option value="Selesai">Selesai</option>
+                <option value="Dibatalkan">Dibatalkan</option>
             </select>
           </div>
 
@@ -266,10 +326,17 @@ require_role('kasir');
   </div>
 
   <!-- JAVASCRIPT -->
+   <script>
+    window.KasirRiwayatData = {
+      transactions: <?= json_encode(
+          $transaksi,
+          JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT
+      ) ?>
+    };
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="../../../assets/js/data.js"></script>
   <script src="../../../assets/js/app.js"></script>
-  <script src="../../../assets/js/kasir-riwayat.js"></script>
+  <script src="../../../assets/js/kasir-riwayat.js?v=2"></script>
 
 </body>
 

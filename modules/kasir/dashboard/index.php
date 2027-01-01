@@ -1,7 +1,66 @@
 <?php
 require_once '../../../includes/auth_check.php';
+require_once __DIR__ . '/../../../config/database.php';
 
 require_role('kasir');
+$idKasir = $_SESSION['user_id'];
+
+$queryStatistik = "SELECT
+                    COUNT(*) AS total_transaksi,
+                    COALESCE(SUM(CASE
+                        WHEN status = 'selesai' THEN total_bayar
+                        ELSE 0
+                    END), 0) AS total_penjualan,
+                    COALESCE(SUM(CASE
+                        WHEN status = 'selesai'
+                        AND metode_pembayaran = 'tunai'
+                        THEN total_bayar
+                        ELSE 0
+                    END), 0) AS total_tunai,
+                    COALESCE(SUM(CASE
+                        WHEN status = 'selesai'
+                        AND metode_pembayaran = 'non_tunai'
+                        THEN total_bayar
+                        ELSE 0
+                    END), 0) AS total_non_tunai
+                  FROM transaksi
+                  WHERE id_kasir = ?
+                  AND DATE(tanggal_transaksi) = CURDATE()";
+
+$stmt = $pdo->prepare($queryStatistik);
+$stmt->execute([$idKasir]);
+$statistik = $stmt->fetch(PDO::FETCH_ASSOC);
+
+$queryTerbaru = "SELECT
+                    t.no_invoice,
+                    t.total_bayar,
+                    t.metode_pembayaran,
+                    t.tanggal_transaksi,
+                    t.status,
+                    a.nama_anggota
+                 FROM transaksi t
+                 LEFT JOIN anggota a ON t.id_anggota = a.id_anggota
+                 WHERE t.id_kasir = ?
+                 ORDER BY t.tanggal_transaksi DESC
+                 LIMIT 5";
+
+$stmt = $pdo->prepare($queryTerbaru);
+$stmt->execute([$idKasir]);
+$transaksiTerbaru = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+$queryPerJam = "SELECT
+                    HOUR(tanggal_transaksi) AS jam,
+                    COUNT(*) AS total
+                FROM transaksi
+                WHERE id_kasir = ?
+                AND status = 'selesai'
+                AND DATE(tanggal_transaksi) = CURDATE()
+                GROUP BY HOUR(tanggal_transaksi)
+                ORDER BY jam ASC";
+
+$stmt = $pdo->prepare($queryPerJam);
+$stmt->execute([$idKasir]);
+$transaksiPerJam = $stmt->fetchAll(PDO::FETCH_ASSOC);
 ?>
 
 <!DOCTYPE html>
@@ -68,8 +127,8 @@ require_role('kasir');
 
                 <div>
                   <p class="stat-card__label">Transaksi Hari Ini</p>
-                  <p class="stat-card__value" id="kasirTodayCount">4</p>
-                  <p class="stat-card__meta mb-0">Seluruhnya berstatus selesai</p>
+                  <p class="stat-card__value" id="kasirTodayCount"><?= (int) $statistik['total_transaksi'] ?></p>
+                  <p class="stat-card__meta mb-0">Seluruh transaksi hari ini</p>
                 </div>
 
                 <span class="stat-card__icon">
@@ -93,10 +152,12 @@ require_role('kasir');
 
                 <div>
                   <p class="stat-card__label">Total Penjualan Hari Ini</p>
-                  <p class="stat-card__value" id="kasirTodaySales">Rp 129.500</p>
+                  <p class="stat-card__value" id="kasirTodaySales"><?= 'Rp ' . number_format((float) $statistik['total_penjualan'], 0, ',', '.') ?></p>
 
                   <p class="stat-card__meta mb-0" id="kasirPaymentSplit">
-                    Tunai: Rp 105.000 | QRIS: Rp 24.500
+                    Tunai: Rp <?= number_format((float) $statistik['total_tunai'], 0, ',', '.') ?>
+                    |
+                    Non-tunai: Rp <?= number_format((float) $statistik['total_non_tunai'], 0, ',', '.') ?>
                   </p>
                 </div>
 
@@ -169,11 +230,41 @@ require_role('kasir');
                       <th>Metode</th>
                       <th>Total</th>
                       <th>Status</th>
-                      <th class="text-end">Aksi</th>
                     </tr>
                   </thead>
 
-                  <tbody id="kasirRecentTrxBody"></tbody>
+                  <tbody id="kasirRecentTrxBody">
+                        <?php if (empty($transaksiTerbaru)): ?>
+                            <tr>
+                                <td colspan="6" class="text-center py-4">
+                                    Belum ada transaksi.
+                                </td>
+                            </tr>
+                        <?php else: ?>
+                            <?php foreach ($transaksiTerbaru as $trx): ?>
+                                <tr>
+                                    <td><?= htmlspecialchars($trx['no_invoice']) ?></td>
+                                    <td>
+                                        <?= date('H:i', strtotime($trx['tanggal_transaksi'])) ?>
+                                    </td>
+                                    <td>
+                                        <?= htmlspecialchars($trx['nama_anggota'] ?? 'Pembeli Umum') ?>
+                                    </td>
+                                    <td>
+                                        <?= htmlspecialchars($trx['metode_pembayaran'] === 'non_tunai' ? 'Non-tunai' : 'Tunai') ?>
+                                    </td>
+                                    <td>
+                                        Rp <?= number_format((float) $trx['total_bayar'], 0, ',', '.') ?>
+                                    </td>
+                                    <td>
+                                        <span class="badge <?= $trx['status'] === 'selesai' ? 'bg-success' : 'bg-danger' ?>">
+                                            <?= htmlspecialchars(ucfirst($trx['status'])) ?>
+                                        </span>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                  </tbody>
 
                 </table>
 
@@ -254,9 +345,15 @@ require_role('kasir');
   <!-- JavaScript -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-
-  <script src="../../../assets/js/data.js"></script>
   <script src="../../../assets/js/app.js"></script>
+  <script>
+      window.KasirDashboardData = {
+          transactionsPerHour: <?= json_encode(
+              $transaksiPerJam,
+              JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT
+          ) ?>
+      };
+  </script>
   <script src="../../../assets/js/kasir-dashboard.js"></script>
 
 </body>

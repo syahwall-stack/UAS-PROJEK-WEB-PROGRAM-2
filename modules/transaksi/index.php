@@ -1,3 +1,8 @@
+<?php
+require_once '../../includes/auth_check.php';
+require_role('admin');
+?>
+
 <!DOCTYPE html>
 <html lang="id">
 
@@ -142,7 +147,6 @@
                 <select class="form-select" id="adminFilterStatus">
                 <option value="">Semua Status</option>
                 <option value="Selesai">Selesai</option>
-                <option value="Menunggu">Menunggu</option>
                 <option value="Dibatalkan">Dibatalkan</option>
                 </select>
             </div>
@@ -253,9 +257,8 @@
 
             <label for="editTrxStatus" class="form-label">Status Transaksi</label>
             <select class="form-select" id="editTrxStatus" required>
-            <option value="Selesai">Selesai</option>
-            <option value="Menunggu">Menunggu</option>
-            <option value="Dibatalkan">Dibatalkan</option>
+                <option value="Selesai">Selesai</option>
+                <option value="Dibatalkan">Dibatalkan</option>
             </select>
         </div>
 
@@ -295,7 +298,7 @@
 <!-- JAVASCRIPT -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="../../assets/js/app.js"></script>
-<script src="../../assets/js/admin-riwayat.js"></script>
+<script src="../../assets/js/admin-riwayat.js?v=2"></script>
 
 </body>
 

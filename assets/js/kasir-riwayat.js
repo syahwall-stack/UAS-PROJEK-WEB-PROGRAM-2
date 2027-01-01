@@ -4,35 +4,31 @@
 (function () {
   'use strict';
 
-  const KASIR_NAME = 'Siti Rahmawati';
   const PAGE_SIZE = 5;
   let state = {
-    items: [],
-    search: '',
-    tanggal: '',
-    metode: '',
-    status: '',
-    page: 1,
-    editingKode: null,
-    deletingKode: null
-  };
+  items: [],
+  search: '',
+  tanggal: '',
+  metode: '',
+  status: '',
+  page: 1
+};
 
   document.addEventListener('DOMContentLoaded', () => {
-    const data = window.KoperasiData;
+    const data = window.KasirRiwayatData;
     const app = window.KoperasiApp;
     if (!data || !app) return;
 
-    state.items = data.transactions
-      .filter((t) => t.kasir === KASIR_NAME)
-      .map((t) => ({ ...t, items: t.items.map((x) => ({ ...x })) }));
+    state.items = data.transactions.map((t) => ({
+      ...t,
+      items: t.items.map((x) => ({ ...x }))
+    }));
 
     const searchEl = document.getElementById('kasirSearchRiwayat');
     const tanggalEl = document.getElementById('kasirFilterTanggal');
     const metodeEl = document.getElementById('kasirFilterMetode');
     const statusEl = document.getElementById('kasirFilterStatus');
     const resetBtn = document.getElementById('resetFilterBtn');
-    const editForm = document.getElementById('editStatusForm');
-    const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
 
     searchEl?.addEventListener('input', () => { state.search = searchEl.value.trim().toLowerCase(); state.page = 1; render(app); });
     tanggalEl?.addEventListener('change', () => { state.tanggal = tanggalEl.value; state.page = 1; render(app); });
@@ -48,26 +44,6 @@
       [searchEl, tanggalEl, metodeEl, statusEl].forEach((el) => { if (el) el.value = ''; });
       render(app);
       app.showToast('Filter riwayat transaksi kasir direset.', 'info', 'Filter');
-    });
-
-    app.attachFormValidation(editForm, () => {
-      if (!state.editingKode) return;
-      const newStatus = document.getElementById('editTrxStatus').value;
-      const idx = state.items.findIndex((i) => i.kode === state.editingKode);
-      if (idx !== -1) state.items[idx].status = newStatus;
-      window.bootstrap.Modal.getOrCreateInstance(document.getElementById('editStatusModal')).hide();
-      render(app);
-      app.showToast(`Perubahan status ${state.editingKode} hanya berlaku pada preview (memerlukan otorisasi admin pada produksi).`, 'info', 'Mode Pratinjau');
-    });
-
-    confirmDeleteBtn?.addEventListener('click', () => {
-      if (!state.deletingKode) return;
-      const kode = state.deletingKode;
-      state.items = state.items.filter((i) => i.kode !== kode);
-      state.deletingKode = null;
-      window.bootstrap.Modal.getOrCreateInstance(document.getElementById('deleteModal')).hide();
-      render(app);
-      app.showToast(`Transaksi ${kode} dihapus dari preview (memerlukan otorisasi admin pada produksi).`, 'warning', 'Mode Pratinjau');
     });
 
     document.getElementById('btnPrintReceipt')?.addEventListener('click', () => {
@@ -98,8 +74,15 @@
     const paginationInfoEl = document.getElementById('paginationInfo');
     if (!tbody) return;
 
+    const now = new Date();
+    const today = [
+      now.getFullYear(),
+      String(now.getMonth() + 1).padStart(2, '0'),
+      String(now.getDate()).padStart(2, '0')
+    ].join('-');
+
     const todaySales = state.items
-      .filter((t) => t.tanggal === '2026-12-25' && t.status === 'Selesai')
+      .filter((t) => t.tanggal === today && t.status === 'Selesai')
       .reduce((s, t) => s + t.total, 0);
     if (summaryEl) {
       summaryEl.textContent = `${state.items.length} transaksi shift pagi — Penjualan hari ini ${app.formatRupiah(todaySales)}`;
@@ -125,9 +108,7 @@
           <td class="fw-semibold text-nowrap">${app.formatRupiah(trx.total)}</td>
           <td><span class="badge ${app.getTransactionBadgeClass(trx.status)}">${app.escapeHtml(trx.status)}</span></td>
           <td class="text-end text-nowrap">
-            <button type="button" class="btn btn-sm btn-outline-sage btn-action-icon me-1" data-action="detail" data-kode="${app.escapeHtml(trx.kode)}" title="Detail / Struk"><i class="bi bi-receipt"></i></button>
-            <button type="button" class="btn btn-sm btn-sage-soft btn-action-icon me-1" data-action="edit" data-kode="${app.escapeHtml(trx.kode)}" title="Edit (Preview)"><i class="bi bi-pencil"></i></button>
-            <button type="button" class="btn btn-sm btn-outline-danger btn-action-icon" data-action="delete" data-kode="${app.escapeHtml(trx.kode)}" title="Hapus (Preview)"><i class="bi bi-trash"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-sage btn-action-icon" data-action="detail" data-kode="${app.escapeHtml(trx.kode)}" title="Detail / Struk"><i class="bi bi-receipt"></i></button>
           </td>
         </tr>
       `).join('');
@@ -140,19 +121,8 @@
         const trx = state.items.find((i) => i.kode === kode);
         if (!trx) return;
 
-        if (action === 'proof') app.openPaymentProofModal(trx, '../../');
+        if (action === 'proof') app.openPaymentProofModal(trx, '../../../uploads/pembayaran/');
         if (action === 'detail') openReceiptModal(trx, app);
-        if (action === 'edit') {
-          state.editingKode = trx.kode;
-          document.getElementById('editTrxKodeLabel').textContent = trx.kode;
-          document.getElementById('editTrxStatus').value = trx.status;
-          window.bootstrap.Modal.getOrCreateInstance(document.getElementById('editStatusModal')).show();
-        }
-        if (action === 'delete') {
-          state.deletingKode = trx.kode;
-          document.getElementById('deleteItemName').textContent = `${trx.kode} (${app.formatRupiah(trx.total)})`;
-          window.bootstrap.Modal.getOrCreateInstance(document.getElementById('deleteModal')).show();
-        }
       });
     });
 
@@ -201,7 +171,7 @@
     const receiptModal = window.bootstrap.Modal.getOrCreateInstance(document.getElementById('receiptModal'));
     document.getElementById('receiptOpenProofBtn')?.addEventListener('click', () => {
       receiptModal.hide();
-      app.openPaymentProofModal(trx, '../../');
+      app.openPaymentProofModal(trx, '../../../uploads/pembayaran/');
     });
     receiptModal.show();
   }

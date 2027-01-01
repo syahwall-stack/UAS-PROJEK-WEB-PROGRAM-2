@@ -20,21 +20,67 @@
     deletingKode: null
   };
 
-  document.addEventListener('DOMContentLoaded', () => {
-    const data = window.KoperasiData;
+  document.addEventListener('DOMContentLoaded', async () => {
+    console.log('ADMIN RIWAYAT JS BERJALAN');
     const app = window.KoperasiApp;
 
-    if (!data || !app || !Array.isArray(data.transactions)) {
-      console.error('Data transaksi atau aplikasi belum tersedia.');
+    if (!app) {
+      console.error('Aplikasi belum tersedia.');
       return;
     }
 
-    state.items = data.transactions.map((t) => ({
-      ...t,
-      items: Array.isArray(t.items)
-        ? t.items.map((item) => ({ ...item }))
-        : []
-    }));
+    // Mengambil data transaksi dari database
+    try {
+      const response = await fetch('get_riwayat.php');
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error('Gagal mengambil data transaksi.');
+      }
+
+      state.items = result.data.map((t) => {
+        const tanggalWaktu = t.tanggal_transaksi.split(' ');
+
+        return {
+          id: t.id_transaksi,
+          kode: t.no_invoice,
+          pembeli: t.id_anggota
+            ? `Anggota #${t.id_anggota}`
+            : 'Umum',
+          kasir: t.nama_kasir || 'Tidak diketahui',
+          tanggal: tanggalWaktu[0],
+          waktu: tanggalWaktu[1],
+          metode: t.metode_pembayaran === 'tunai'
+            ? 'Tunai'
+            : 'Non-tunai',
+          bukti: t.bukti_pembayaran,
+          total: Number(t.total_bayar),
+          bayar: Number(t.uang_dibayar),
+          kembalian: Number(t.kembalian),
+          status: t.status === 'selesai'
+            ? 'Selesai'
+            : 'Dibatalkan',
+          items: (t.items || []).map((item) => ({
+          nama: item.nama,
+          harga: Number(item.harga),
+          qty: Number(item.qty)
+          }))
+        };
+      });
+
+    } catch (error) {
+      console.error(error);
+
+      document.getElementById('adminRiwayatBody').innerHTML = `
+        <tr>
+          <td colspan="9" class="text-center text-danger py-4">
+            Gagal memuat data transaksi.
+          </td>
+        </tr>
+      `;
+
+      return;
+    }
 
     // Elemen pencarian dan filter
     const searchEl = document.getElementById('adminSearchRiwayat');
@@ -120,35 +166,68 @@
       );
     });
 
-    // Edit status transaksi
-    app.attachFormValidation(editForm, () => {
-      if (!state.editingKode) return;
+   // Edit status transaksi
+app.attachFormValidation(editForm, async () => {
+  if (!state.editingKode) return;
 
-      const newStatus = document.getElementById('editTrxStatus').value;
+  const newStatus = document.getElementById('editTrxStatus').value;
 
-      const idx = state.items.findIndex(
-        (item) => item.kode === state.editingKode
-      );
+  const idx = state.items.findIndex(
+    (item) => item.kode === state.editingKode
+  );
 
-      if (idx !== -1) {
-        state.items[idx].status = newStatus;
-      }
+  if (idx === -1) return;
 
-      window.bootstrap.Modal
-        .getOrCreateInstance(document.getElementById('editStatusModal'))
-        .hide();
+  const trx = state.items[idx];
 
-      const kode = state.editingKode;
-      state.editingKode = null;
+  // Konversi status tampilan ke status database
+  const statusDB = newStatus === 'Selesai' ? 'selesai' : 'batal';
 
-      render(app);
-
-      app.showToast(
-        `Status transaksi ${kode} diubah menjadi "${newStatus}" di preview.`,
-        'success',
-        'Status Diperbarui'
-      );
+  try {
+    const response = await fetch('update_status.php', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        id_transaksi: trx.id,
+        status: statusDB
+      })
     });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || 'Gagal memperbarui status.');
+    }
+
+    state.items[idx].status = newStatus;
+
+    const kode = state.editingKode;
+    state.editingKode = null;
+
+    window.bootstrap.Modal
+      .getOrCreateInstance(document.getElementById('editStatusModal'))
+      .hide();
+
+    render(app);
+
+    app.showToast(
+      `Status transaksi ${kode} berhasil diperbarui.`,
+      'success',
+      'Status Diperbarui'
+    );
+
+  } catch (error) {
+    console.error(error);
+
+    app.showToast(
+      error.message || 'Gagal memperbarui status transaksi.',
+      'danger',
+      'Kesalahan'
+    );
+  }
+});
 
     // Hapus transaksi
     confirmDeleteBtn?.addEventListener('click', () => {
@@ -232,7 +311,7 @@
     const today = getToday();
 
     const todayCompleted = state.items.filter(
-      (trx) => trx.tanggal === today && trx.status === 'Selesai'
+      (trx) => trx.status === 'Selesai'
     );
 
     const todaySales = todayCompleted.reduce(

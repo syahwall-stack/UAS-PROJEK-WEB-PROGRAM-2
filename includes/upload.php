@@ -29,6 +29,14 @@ function upload_file(array $file, string $subfolder): array
   // Validasi tipe MIME asli file
   $finfo = finfo_open(FILEINFO_MIME_TYPE);
   $mimeType = finfo_file($finfo, $file['tmp_name']);
+  finfo_close($finfo);
+
+  if (
+    $subfolder === 'pembayaran' &&
+    !in_array($mimeType, ['image/jpeg', 'image/png'], true)
+) {
+    return ['success' => false, 'error' => 'Bukti pembayaran hanya boleh JPG atau PNG.'];
+}
 
   if (!array_key_exists($mimeType, UPLOAD_ALLOWED_MIME)) {
     return ['success' => false, 'error' => 'Format file tidak diizinkan. Gunakan JPG, PNG, dan GIF.'];

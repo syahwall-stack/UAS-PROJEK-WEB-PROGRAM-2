@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/admin-profile.php';
+
 // Mengambil lokasi folder utama proyek secara otomatis.
 $projectRoot = str_replace('\\', '/', realpath(__DIR__ . '/..'));
 $documentRoot = str_replace('\\', '/', realpath($_SERVER['DOCUMENT_ROOT']));
@@ -98,10 +100,10 @@ $isTransaksi = strpos($currentPath, '/modules/transaksi/') !== false;
 
   <div class="app-sidebar__footer">
     <div class="sidebar-user-card">
-      <span class="avatar-circle">BS</span>
+      <span class="avatar-circle"><?= htmlspecialchars($inisialAdmin); ?></span>
       <div class="sidebar-user-info min-w-0">
-        <strong class="d-block small text-truncate">Budi Santoso</strong>
-        <small class="text-sage-muted">Admin Koperasi</small>
+          <strong class="d-block small text-truncate"><?= htmlspecialchars($namaAdmin); ?></strong>
+          <small class="text-sage-muted">Admin Koperasi</small>
       </div>
     </div>
 

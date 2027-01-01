@@ -87,6 +87,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST'){
     $hargajual = (float) ($_POST['harga_jual'] ?? 0);
     $hargabeli = (float) ($_POST['harga_beli'] ?? 0);
     $stok = (int) ($_POST['stok'] ?? 0);
+    $status = $_POST['status'] ?? 'Aktif';
 
     $cekKategori = $pdo->prepare("SELECT COUNT(*) FROM kategori WHERE id_kategori = ? AND status = 'Aktif'");
     $cekKategori->execute([$idkat]);
@@ -94,7 +95,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST'){
 
     if(!verify_csrf_token($_POST['csrf_token']?? '')){   
         $error = 'Token Csrf Tidak Valid.';
-        } elseif ($kode === '' || $nama === '' || $satuan === '' || $idkat < 1 || !$kategoriAktif || $hargabeli < 0 || $hargajual < 100 || $stok < 0){
+        } elseif ($kode === '' || $nama === '' || $satuan === '' || $idkat < 1 || !$kategoriAktif || $hargabeli < 0 || $hargajual < 100 || $stok < 0 || !in_array($status, ['Aktif', 'Nonaktif'], true)){
         $error = 'Data belum lengkap atau tidak valid.';
         } else{
         try{
@@ -114,12 +115,12 @@ if ($_SERVER['REQUEST_METHOD']==='POST'){
 
             $fotoProduk = $upload['filename'] ?? $fotoLama;
             $fotoBaru = $upload['filename'];
-            $data = [$idkat, $kode, $nama, $satuan, $hargabeli, $hargajual, $stok, $fotoProduk];
+            $data = [$idkat, $kode, $nama, $satuan, $hargabeli, $hargajual, $stok, $status, $fotoProduk];
             if($id > 0){
-                $sql = "UPDATE produk SET id_kategori=?, kode_produk=?, nama_produk=?, satuan=?, harga_beli=?, harga_jual=?, stok=?, foto_produk=? WHERE id_produk=?";
+                $sql = "UPDATE produk SET id_kategori=?, kode_produk=?, nama_produk=?, satuan=?, harga_beli=?, harga_jual=?, stok=?, status=?, foto_produk=? WHERE id_produk=?";
                 $data[] = $id;
             }else {
-                $sql = "INSERT INTO produk (id_kategori, kode_produk, nama_produk, satuan, harga_beli, harga_jual, stok, foto_produk) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+                $sql = "INSERT INTO produk (id_kategori, kode_produk, nama_produk, satuan, harga_beli, harga_jual, stok, status, foto_produk) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
             }
             $stmt = $pdo -> prepare($sql);
             $stmt -> execute($data  );
@@ -245,7 +246,11 @@ include '../../../includes/header.php';
                     <td> Rp <?= number_format($p['harga_jual'],0,',','.') ?> </td>
                     <td> Rp <?= number_format($p['harga_beli'],0,',','.') ?> </td>
                     <td> <?= (int) $p['stok'] ?></td>
-                    <td> <?= (int) $p['stok'] > 0 ? 'Tersedia' : 'Habis' ?> </td>
+                    <td>
+                        <span class="badge <?= $p['status'] === 'Aktif' ? 'bg-success' : 'bg-secondary' ?>">
+                            <?= htmlspecialchars($p['status']) ?>
+                        </span>
+                    </td>
                     <td class="text-center">
                         <?php if($p['foto_produk']): ?>
                         <img src="../../../uploads/produk/<?= htmlspecialchars($p['foto_produk']) ?>" width="50" alt="Foto Produk">
@@ -342,6 +347,13 @@ include '../../../includes/header.php';
             <input type="number" class="form-control" id="produkStok" name="stok" min="0" required placeholder="0">
             <div class="invalid-feedback">Stok minimal 0.</div>
         </div>
+        <div class="col-md-12">
+            <label for="produkStatus" class="form-label">Status Produk</label>
+            <select class="form-select" id="produkStatus" name="status" required>
+                <option value="Aktif">Aktif</option>
+                <option value="Nonaktif">Nonaktif</option>
+            </select>
+        </div>
         <div class="col-md-12 rw-md-4">
             <label for="GambarProduk" class="form-label">Gambar Produk</label>
             <input type="file" class="form-control" id="GambarProduk" name="foto_produk" accept="image/jpeg,image/png,image/gif">
@@ -420,6 +432,7 @@ document.getElementById('produkFormModal').addEventListener('show.bs.modal', fun
     document.getElementById('produkHargaBeli').value = p.harga_beli || "";
     document.getElementById('produkHargaJual').value = p.harga_jual || "";
     document.getElementById('produkStok').value = p.stok || "";
+    document.getElementById('produkStatus').value = p.status || "Aktif";
     document.getElementById('produkFormModalLabel').textContent = data ? "Edit Produk" : "Tambah Produk Baru";
 });
     document.getElementById('detailModal').addEventListener('show.bs.modal', function (e) {
@@ -431,7 +444,8 @@ document.getElementById('produkFormModal').addEventListener('show.bs.modal', fun
         'Satuan: ' + p.satuan + '\n' +
         'Harga Beli: Rp ' + Number(p.harga_beli).toLocaleString('id-ID') + '\n' +
         'Harga Jual: Rp ' + Number(p.harga_jual).toLocaleString('id-ID') + '\n' +
-        'Stok: ' + p.stok;
+        'Stok: ' + p.stok + '\n' +
+        'Status: ' + p.status;
 });
 document.querySelectorAll('.btn-delete-produk').forEach(function (button) {
     button.addEventListener('click', function () {

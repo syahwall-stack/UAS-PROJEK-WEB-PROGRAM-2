@@ -8,25 +8,38 @@
 
   const ALLOWED_PROOF_TYPES = ['image/jpeg', 'image/png'];
   const ALLOWED_PROOF_EXTS = ['jpg', 'jpeg', 'png'];
-  const MAX_PROOF_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+  const MAX_PROOF_SIZE_BYTES = 2 * 1024 * 1024; // 2 MB
 
-  let state = {
+    let state = {
     search: '',
     kategori: '',
     trxCounter: 5,
-    paymentProof: null, // { name, sizeText, dataUrl }
-    cart: [
-      { sku: 'PRD-004', qty: 2 },
-      { sku: 'PRD-007', qty: 3 },
-      { sku: 'PRD-015', qty: 1 },
-      { sku: 'PRD-019', qty: 2 }
-    ]
+    paymentProof: null,
+    cart: []
   };
 
-  document.addEventListener('DOMContentLoaded', () => {
-    const data = window.KoperasiData;
+    document.addEventListener('DOMContentLoaded', () => {
+    const data = window.KoperasiPOSData;
     const app = window.KoperasiApp;
     if (!data || !app) return;
+
+    data.getCategoryName = (kode) => {
+      const kategori = data.categories.find((c) => c.kode_kategori === kode);
+      return kategori ? kategori.nama_kategori : 'Tanpa Kategori';
+    };
+
+    data.getStockStatus = (product) => {
+      if (product.stok <= 0) {
+        return { label: 'Habis', badgeClass: 'bg-danger-subtle text-danger' };
+      }
+      if (product.stok <= 2) {
+        return { label: 'Kritis', badgeClass: 'bg-danger-subtle text-danger' };
+      }
+      if (product.stok <= 5) {
+        return { label: 'Menipis', badgeClass: 'bg-warning-subtle text-warning' };
+      }
+      return { label: 'Tersedia', badgeClass: 'bg-success-subtle text-success' };
+    };
 
     populateBuyers(data);
     renderCategoryPills(data, app);
@@ -88,6 +101,8 @@
 
     uangBayarInput?.addEventListener('input', () => updateTotals(data, app));
 
+    
+
     // Tombol nominal cepat
     document.querySelectorAll('[data-quick-cash]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -105,7 +120,7 @@
     });
 
     // Proses transaksi (validasi frontend + modal struk)
-    checkoutForm?.addEventListener('submit', (e) => {
+    checkoutForm?.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (state.cart.length === 0) {
         app.showToast('Keranjang belanja masih kosong. Tambahkan produk terlebih dahulu.', 'warning', 'Keranjang Kosong');
@@ -126,7 +141,48 @@
         return;
       }
 
-      const trxCode = `TRX-20261225-${String(state.trxCounter).padStart(3, '0')}`;
+      const formData = new FormData();
+
+      formData.append('csrf_token', data.csrfToken);
+      formData.append('keranjang', JSON.stringify(state.cart));
+      formData.append('id_anggota', buyerSelect ? buyerSelect.value : 'umum');
+      formData.append('metode_pembayaran', metode === 'non-tunai' ? 'non_tunai' : 'tunai');
+      formData.append('diskon_anggota', discountCheck && discountCheck.checked ? '1' : '0');
+      formData.append('uang_dibayar', String(paid));
+
+      if (metode === 'non-tunai' && state.paymentProof) {
+          formData.append('bukti_pembayaran', state.paymentProof.file);
+      }
+
+      let hasilCheckout;
+
+      try {
+          const response = await fetch('proses_checkout.php', {
+              method: 'POST',
+              body: formData
+          });
+
+          hasilCheckout = await response.json();
+
+          if (!response.ok || !hasilCheckout.success) {
+              throw new Error(hasilCheckout.message || 'Transaksi gagal diproses.');
+          }
+
+      } catch (error) {
+          app.showToast(
+              error.message || 'Terjadi kesalahan saat menyimpan transaksi.',
+              'danger',
+              'Checkout Gagal'
+          );
+          return;
+      }
+
+      const trxCode = hasilCheckout.no_invoice;
+      const subtotalFinal = Number(hasilCheckout.subtotal);
+      const discountFinal = Number(hasilCheckout.diskon);
+      const totalFinal = Number(hasilCheckout.total_bayar);
+      const paidFinal = Number(hasilCheckout.uang_dibayar);
+      const changeFinal = Number(hasilCheckout.kembalian);
       const buyerText = buyerSelect ? buyerSelect.options[buyerSelect.selectedIndex].text : 'Umum / Non-Anggota';
       const metodeLabel = metode === 'non-tunai' ? 'Non-tunai' : 'Tunai';
 
@@ -144,20 +200,20 @@
         ? `
           <div class="d-flex justify-content-between small mt-1"><span>Metode Pembayaran</span><span class="fw-semibold">${metodeLabel}</span></div>
           <div class="mt-2 pt-2 border-top">
-            <span class="small fw-semibold d-block mb-1">Bukti Transfer (Simulasi Frontend):</span>
+            <span class="small fw-semibold d-block mb-1">Bukti Transfer:</span>
             <img src="${state.paymentProof.dataUrl}" alt="Bukti transfer ${trxCode}" class="pos-receipt-proof__img">
             <small class="text-sage-muted d-block mt-1">${app.escapeHtml(state.paymentProof.name)} (${app.escapeHtml(state.paymentProof.sizeText)})</small>
           </div>
         `
         : `
-          <div class="d-flex justify-content-between small mt-1"><span>Bayar (${metodeLabel})</span><span>${app.formatRupiah(paid)}</span></div>
-          <div class="d-flex justify-content-between small fw-semibold"><span>Kembalian</span><span>${app.formatRupiah(change)}</span></div>
+          <div class="d-flex justify-content-between small mt-1"><span>Bayar (${metodeLabel})</span><span>${app.formatRupiah(paidFinal)}</span></div>
+          <div class="d-flex justify-content-between small fw-semibold"><span>Kembalian</span><span>${app.formatRupiah(changeFinal)}</span></div>
         `;
 
       document.getElementById('posReceiptModalBody').innerHTML = `
         <div class="alert alert-success d-flex align-items-center gap-2 py-2 small mb-3" role="alert">
           <i class="bi bi-check-circle-fill"></i>
-          <span>Transaksi berhasil disimulasikan (tidak tersimpan ke database).</span>
+          <span>Transaksi berhasil disimpan ke database.</span>
         </div>
         <div class="receipt-paper">
           <div class="text-center border-bottom pb-2 mb-3">
@@ -167,24 +223,23 @@
           <div class="small mb-2">
             <div class="d-flex justify-content-between"><span>No. Transaksi:</span><strong>${trxCode}</strong></div>
             <div class="d-flex justify-content-between"><span>Pembeli:</span><span>${app.escapeHtml(buyerText)}</span></div>
-            <div class="d-flex justify-content-between"><span>Kasir:</span><span>Siti Rahmawati</span></div>
+            <div class="d-flex justify-content-between">
+                <span>Kasir:</span>
+                <span>${app.escapeHtml(data.cashier.nama_lengkap)}</span>
+            </div>
           </div>
           <hr class="my-2">
           ${itemsHtml}
           <hr class="my-2">
-          <div class="d-flex justify-content-between small"><span>Subtotal</span><span>${app.formatRupiah(subtotal)}</span></div>
-          ${discount > 0 ? `<div class="d-flex justify-content-between small text-success"><span>Diskon Anggota (5%)</span><span>-${app.formatRupiah(discount)}</span></div>` : ''}
-          <div class="d-flex justify-content-between fw-bold mt-1"><span>Total</span><span>${app.formatRupiah(total)}</span></div>
+          <div class="d-flex justify-content-between small"><span>Subtotal</span><span>${app.formatRupiah(subtotalFinal)}</span></div>
+          ${discountFinal > 0 ? `<div class="d-flex justify-content-between small text-success"><span>Diskon Anggota (5%)</span><span>-${app.formatRupiah(discountFinal)}</span></div>` : ''}
+          <div class="d-flex justify-content-between fw-bold mt-1"><span>Total</span><span>${app.formatRupiah(totalFinal)}</span></div>
           ${paymentDetailHtml}
         </div>
       `;
 
-      state.trxCounter += 1;
-      const draftLabel = document.getElementById('posDraftCode');
-      if (draftLabel) draftLabel.textContent = `TRX-20261225-${String(state.trxCounter).padStart(3, '0')}`;
-
       window.bootstrap.Modal.getOrCreateInstance(document.getElementById('posReceiptModal')).show();
-      app.showToast(`Transaksi ${trxCode} selesai diproses dalam mode preview.`, 'success', 'Transaksi Selesai');
+      app.showToast(`Transaksi ${trxCode} berhasil disimpan.`, 'success', 'Transaksi Selesai');
     });
 
     document.getElementById('btnPrintPosReceipt')?.addEventListener('click', () => {
@@ -243,8 +298,8 @@
 
     if (file.size > MAX_PROOF_SIZE_BYTES) {
       inputEl.value = '';
-      setProofError('Ukuran gambar melebihi batas maksimal 5 MB.');
-      app.showToast('Ukuran gambar maksimal 5 MB.', 'warning', 'File Terlalu Besar');
+      setProofError('Ukuran gambar melebihi batas maksimal 2 MB.');
+      app.showToast('Ukuran gambar maksimal 2 MB.', 'warning', 'File Terlalu Besar');
       return;
     }
 
@@ -252,10 +307,11 @@
     reader.onload = (event) => {
       const dataUrl = String(event.target?.result || '');
       state.paymentProof = {
+        file: file,
         name: file.name,
         sizeText: formatFileSize(file.size),
         dataUrl
-      };
+    };
       renderProofPreview();
       clearProofError();
       app.showToast(`Bukti transfer "${file.name}" berhasil dipilih (simulasi frontend).`, 'success', 'Preview Siap');
@@ -322,36 +378,44 @@
   function populateBuyers(data) {
     const select = document.getElementById('posPembeli');
     if (!select) return;
+
     const opts = data.members
-      .filter((m) => m.status === 'Aktif')
-      .map((m) => `<option value="${m.id}" ${m.id === 'ANG-001' ? 'selected' : ''}>${m.id} — ${m.nama} (${m.unit})</option>`)
-      .join('');
-    select.innerHTML = `<option value="umum">Umum / Non-Anggota</option>${opts}`;
-  }
+        .map((m) => `
+            <option value="${m.id_anggota}">
+                ${m.no_anggota} — ${m.nama_anggota}
+            </option>
+        `)
+        .join('');
+
+    select.innerHTML = `
+        <option value="umum">Umum / Non-Anggota</option>
+        ${opts}
+    `;
+}
 
   function renderCategoryPills(data, app) {
     const wrap = document.getElementById('posCategoryPills');
     if (!wrap) return;
 
     const pills = [
-      { kode: '', nama: 'Semua' },
-      ...data.categories.filter((c) => c.status === 'Aktif')
+        { kode_kategori: '', nama_kategori: 'Semua' },
+        ...data.categories
     ];
 
     wrap.innerHTML = pills.map((c) => `
-      <button type="button" class="category-pill ${state.kategori === c.kode ? 'active' : ''}" data-cat="${app.escapeHtml(c.kode)}">
-        ${app.escapeHtml(c.nama)}
-      </button>
+        <button type="button" class="category-pill ${state.kategori === c.kode_kategori ? 'active' : ''}" data-cat="${app.escapeHtml(c.kode_kategori)}">
+            ${app.escapeHtml(c.nama_kategori)}
+        </button>
     `).join('');
 
     wrap.querySelectorAll('button[data-cat]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.kategori = btn.getAttribute('data-cat');
-        renderCategoryPills(data, app);
-        renderCatalog(data, app);
-      });
+        btn.addEventListener('click', () => {
+            state.kategori = btn.getAttribute('data-cat');
+            renderCategoryPills(data, app);
+            renderCatalog(data, app);
+        });
     });
-  }
+}
 
   function renderCatalog(data, app) {
     const grid = document.getElementById('posProductGrid');
@@ -382,8 +446,13 @@
           <article class="pos-product-card ${isOut ? 'pos-product-card--disabled' : ''}">
             <div>
               <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-                <span class="pos-product-thumb"><i class="bi ${app.escapeHtml(p.icon)}"></i></span>
-                <span class="badge ${status.badgeClass}">${isOut ? 'Habis' : `${p.stok} ${app.escapeHtml(p.satuan)}`}</span>
+                <span class="pos-product-thumb">
+                    ${p.foto_produk
+                        ? `<img src="../../../uploads/produk/${encodeURIComponent(p.foto_produk)}" alt="${app.escapeHtml(p.nama)}" class="w-100 h-100 object-fit-cover rounded">`
+                        : '<i class="bi bi-box-seam"></i>'
+                    }
+                </span>
+                <span class="badge ${status.badgeClass}">${status.label}</span>
               </div>
               <small class="text-sage-muted d-block">${app.escapeHtml(p.sku)} &bull; ${app.escapeHtml(data.getCategoryName(p.kategoriKode))}</small>
               <h3 class="h6 fw-bold mt-1 mb-2">${app.escapeHtml(p.nama)}</h3>
@@ -412,8 +481,8 @@
 
   function addToCart(sku, data, app) {
     const prod = data.products.find((p) => p.sku === sku);
-    if (!prod || prod.stok <= 0) {
-      app.showToast('Stok produk sedang habis.', 'danger', 'Stok Kosong');
+    if (!prod || prod.status !== 'Aktif' || prod.stok <= 0) {
+      app.showToast('Produk tidak aktif atau stok produk sedang habis.', 'danger', 'Produk Tidak Tersedia');
       return;
     }
 

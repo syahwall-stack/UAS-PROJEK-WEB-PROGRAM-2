@@ -1,4 +1,8 @@
 <?php
+require_once __DIR__ . '/auth_check.php';
+require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/kasir-profile.php';
+
 $projectRoot = str_replace('\\', '/', realpath(__DIR__ . '/..'));
 $documentRoot = str_replace('\\', '/', realpath($_SERVER['DOCUMENT_ROOT']));
 
@@ -54,11 +58,11 @@ $isKasirRiwayat = strpos($kasirCurrentPath, '/modules/kasir/transaksi/riwayat.ph
 
   <div class="app-sidebar__footer">
     <div class="sidebar-user-card">
-      <span class="avatar-circle">SR</span>
+      <span class="avatar-circle"><?= htmlspecialchars($inisialKasir); ?></span>
 
       <div class="sidebar-user-info min-w-0">
-        <strong class="d-block small text-truncate">Siti Rahmawati</strong>
-        <small class="text-sage-muted">Kasir &bull; Shift Pagi</small>
+        <strong class="d-block small text-truncate"><?= htmlspecialchars($namaKasir); ?></strong>
+        <small class="text-sage-muted">Kasir</small>
       </div>
     </div>
 

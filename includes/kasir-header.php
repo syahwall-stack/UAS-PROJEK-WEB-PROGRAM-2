@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/kasir-profile.php';
 require_once __DIR__ . '/csrf.php';
 if (!isset($kasirBaseUrl)) {
   $projectRoot = str_replace('\\', '/', realpath(__DIR__ . '/..'));
@@ -40,9 +41,9 @@ $kasirLogoutUrl = $kasirBaseUrl . '/logout.php';
 
     <div class="dropdown">
       <button class="btn btn-light btn-sm border d-flex align-items-center gap-2 py-1 px-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-        <span class="avatar-circle avatar-circle--sm">SR</span>
-        <span class="d-none d-md-inline fw-semibold small">Siti Rahmawati</span>
-        <i class="bi bi-chevron-down small text-sage-muted"></i>
+        <span class="avatar-circle avatar-circle--sm"><?= htmlspecialchars($inisialKasir); ?></span>
+        <span class="d-none d-md-inline fw-semibold small"><?= htmlspecialchars($namaKasir); ?></span>
+        <h6 class="dropdown-header">Akun Kasir</h6>
       </button>
 
       <ul class="dropdown-menu dropdown-menu-end">
